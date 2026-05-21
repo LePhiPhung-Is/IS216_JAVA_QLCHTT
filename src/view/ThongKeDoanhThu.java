@@ -14,7 +14,6 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 
-// --- THƯ VIỆN LỊCH VÀ BIỂU ĐỒ ---
 import com.toedter.calendar.JDateChooser;
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
@@ -25,7 +24,6 @@ import org.jfree.chart.plot.PlotOrientation;
 import org.jfree.data.category.DefaultCategoryDataset;
 import org.jfree.data.general.DefaultPieDataset;
 
-// --- THƯ VIỆN ITEXT XUẤT PDF ---
 import com.itextpdf.text.BaseColor;
 import com.itextpdf.text.Document;
 import com.itextpdf.text.Element;
@@ -36,22 +34,19 @@ import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
-/**
- * Thống kê doanh thu - BEAUTY SHOP
- * Sinh viên thực hiện: ĐOÀN XUÂN CHIẾN - MSSV: 24520217
- */
 public class ThongKeDoanhThu extends JPanel {
     private JDateChooser dcTuNgay, dcDenNgay;
-    private JComboBox<String> cboTuGio, cboDenGio; 
+    
+    private JComboBox<String> cboTuGio, cboTuPhut, cboTuGiay;
+    private JComboBox<String> cboDenGio, cboDenPhut, cboDenGiay; 
+    
     private JButton btnThongKe, btnXuatPDF;
     private JTable tableOrders;
     private DefaultTableModel model;
     private JLabel lblTongTienHienThi;
     private ChartPanel pnlBarChart, pnlPieChart;
 
-    // Định nghĩa màu vàng sáng chuẩn cho nút Xuất PDF
     private final Color YELLOW_BTN = new Color(255, 221, 0);
-    private final Color BRAND_GOLD = new Color(212, 175, 55);
 
     public ThongKeDoanhThu() {
         setLayout(new BorderLayout(15, 15));
@@ -62,61 +57,93 @@ public class ThongKeDoanhThu extends JPanel {
 
     private void initComponents() {
         // --- HEADER ---
-        JPanel pnlHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+        // Giảm khoảng cách ngang (hgap) xuống một chút để giao diện không bị tràn khi thêm chữ
+        JPanel pnlHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 10));
         pnlHeader.setOpaque(false);
 
         pnlHeader.add(new JLabel("Từ ngày:"));
         dcTuNgay = new JDateChooser();
         dcTuNgay.setDateFormatString("dd/MM/yyyy");
-        dcTuNgay.setPreferredSize(new Dimension(120, 30));
+        dcTuNgay.setPreferredSize(new Dimension(110, 30));
         setInitialDate(dcTuNgay, true);
         pnlHeader.add(dcTuNgay);
 
         pnlHeader.add(new JLabel("lúc"));
+        
+        // Combo TỪ GIỜ
         cboTuGio = new JComboBox<>();
-        for (int i = 0; i < 24; i++) cboTuGio.addItem(i + "h");
-        cboTuGio.setSelectedIndex(0); 
-        cboTuGio.setPreferredSize(new Dimension(60, 30));
+        for (int i = 0; i < 24; i++) cboTuGio.addItem(String.format("%02d", i));
+        cboTuGio.setPreferredSize(new Dimension(45, 30));
         pnlHeader.add(cboTuGio);
+        pnlHeader.add(new JLabel("giờ"));
+        
+        // Combo TỪ PHÚT
+        cboTuPhut = new JComboBox<>();
+        for (int i = 0; i < 60; i++) cboTuPhut.addItem(String.format("%02d", i));
+        cboTuPhut.setPreferredSize(new Dimension(45, 30));
+        pnlHeader.add(cboTuPhut);
+        pnlHeader.add(new JLabel("phút"));
+        
+        // Combo TỪ GIÂY
+        cboTuGiay = new JComboBox<>();
+        for (int i = 0; i < 60; i++) cboTuGiay.addItem(String.format("%02d", i));
+        cboTuGiay.setPreferredSize(new Dimension(45, 30));
+        pnlHeader.add(cboTuGiay);
+        pnlHeader.add(new JLabel("giây"));
 
         pnlHeader.add(Box.createHorizontalStrut(10)); 
 
         pnlHeader.add(new JLabel("Đến ngày:"));
         dcDenNgay = new JDateChooser();
         dcDenNgay.setDateFormatString("dd/MM/yyyy");
-        dcDenNgay.setPreferredSize(new Dimension(120, 30));
+        dcDenNgay.setPreferredSize(new Dimension(110, 30));
         setInitialDate(dcDenNgay, false);
         pnlHeader.add(dcDenNgay);
 
         pnlHeader.add(new JLabel("lúc"));
+        
+        // Combo ĐẾN GIỜ
         cboDenGio = new JComboBox<>();
-        for (int i = 0; i < 24; i++) cboDenGio.addItem(i + "h");
+        for (int i = 0; i < 24; i++) cboDenGio.addItem(String.format("%02d", i));
         cboDenGio.setSelectedIndex(23); 
-        cboDenGio.setPreferredSize(new Dimension(60, 30));
+        cboDenGio.setPreferredSize(new Dimension(45, 30));
         pnlHeader.add(cboDenGio);
+        pnlHeader.add(new JLabel("giờ"));
+        
+        // Combo ĐẾN PHÚT
+        cboDenPhut = new JComboBox<>();
+        for (int i = 0; i < 60; i++) cboDenPhut.addItem(String.format("%02d", i));
+        cboDenPhut.setSelectedIndex(59);
+        cboDenPhut.setPreferredSize(new Dimension(45, 30));
+        pnlHeader.add(cboDenPhut);
+        pnlHeader.add(new JLabel("phút"));
+        
+        // Combo ĐẾN GIÂY
+        cboDenGiay = new JComboBox<>();
+        for (int i = 0; i < 60; i++) cboDenGiay.addItem(String.format("%02d", i));
+        cboDenGiay.setSelectedIndex(59);
+        cboDenGiay.setPreferredSize(new Dimension(45, 30));
+        pnlHeader.add(cboDenGiay);
+        pnlHeader.add(new JLabel("giây"));
+        
+        pnlHeader.add(Box.createHorizontalStrut(5));
 
-        // Nút Thống Kê - NỀN ĐEN CHỮ TRẮNG
         btnThongKe = new JButton("Thống kê");
         btnThongKe.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnThongKe.setBackground(Color.BLACK);
         btnThongKe.setForeground(Color.WHITE);
-        btnThongKe.setPreferredSize(new Dimension(100, 30));
+        btnThongKe.setPreferredSize(new Dimension(90, 30));
         btnThongKe.setFocusPainted(false);
-        btnThongKe.setOpaque(true);
         btnThongKe.setBorderPainted(false);
-        btnThongKe.setContentAreaFilled(true);
         pnlHeader.add(btnThongKe);
 
-        // Nút Xuất PDF - NỀN VÀNG CHỮ ĐEN
         btnXuatPDF = new JButton("Xuất PDF");
         btnXuatPDF.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnXuatPDF.setBackground(YELLOW_BTN);
         btnXuatPDF.setForeground(Color.BLACK);
-        btnXuatPDF.setPreferredSize(new Dimension(100, 30));
+        btnXuatPDF.setPreferredSize(new Dimension(90, 30));
         btnXuatPDF.setFocusPainted(false);
-        btnXuatPDF.setOpaque(true);
         btnXuatPDF.setBorderPainted(false);
-        btnXuatPDF.setContentAreaFilled(true);
         pnlHeader.add(btnXuatPDF);
 
         add(pnlHeader, BorderLayout.NORTH);
@@ -124,7 +151,6 @@ public class ThongKeDoanhThu extends JPanel {
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
-        // --- TAB 1: DANH SÁCH ĐƠN HÀNG ---
         JPanel pnlTable = new JPanel(new BorderLayout());
         String[] columns = {"STT", "Mã Đơn Hàng", "Thời Gian Đặt", "Mã Nhân Viên", "Tổng tiền (VNĐ)"};
         model = new DefaultTableModel(columns, 0) {
@@ -149,7 +175,6 @@ public class ThongKeDoanhThu extends JPanel {
 
         tabbedPane.addTab("📋 Danh Sách Đơn Hàng", pnlTable);
 
-        // --- TAB 2: BIỂU ĐỒ ---
         JPanel pnlCharts = new JPanel(new GridLayout(1, 2, 15, 15));
         pnlBarChart = new ChartPanel(null);
         pnlPieChart = new ChartPanel(null);
@@ -222,12 +247,12 @@ public class ThongKeDoanhThu extends JPanel {
         dateChooser.setDate(cal.getTime());
     }
 
-    private Timestamp getTimestampBoundary(Date date, int hour, boolean isEndOfHour) {
+    private Timestamp getExactTimestamp(Date date, int hour, int minute, int second) {
         Calendar cal = Calendar.getInstance();
         cal.setTime(date);
         cal.set(Calendar.HOUR_OF_DAY, hour);
-        cal.set(Calendar.MINUTE, isEndOfHour ? 59 : 0);
-        cal.set(Calendar.SECOND, isEndOfHour ? 59 : 0);
+        cal.set(Calendar.MINUTE, minute);
+        cal.set(Calendar.SECOND, second);
         return new Timestamp(cal.getTimeInMillis());
     }
 
@@ -238,10 +263,15 @@ public class ThongKeDoanhThu extends JPanel {
         }
 
         int tuGio = cboTuGio.getSelectedIndex();
-        int denGio = cboDenGio.getSelectedIndex();
+        int tuPhut = cboTuPhut.getSelectedIndex();
+        int tuGiay = cboTuGiay.getSelectedIndex();
         
-        Timestamp tsTu = getTimestampBoundary(dcTuNgay.getDate(), tuGio, false);
-        Timestamp tsDen = getTimestampBoundary(dcDenNgay.getDate(), denGio, true);
+        int denGio = cboDenGio.getSelectedIndex();
+        int denPhut = cboDenPhut.getSelectedIndex();
+        int denGiay = cboDenGiay.getSelectedIndex();
+        
+        Timestamp tsTu = getExactTimestamp(dcTuNgay.getDate(), tuGio, tuPhut, tuGiay);
+        Timestamp tsDen = getExactTimestamp(dcDenNgay.getDate(), denGio, denPhut, denGiay);
 
         if (tsTu.after(tsDen)) {
             JOptionPane.showMessageDialog(this, "Thời gian bắt đầu không được lớn hơn thời gian kết thúc!");
@@ -249,13 +279,12 @@ public class ThongKeDoanhThu extends JPanel {
         }
 
         queryData(tsTu, tsDen);
-        veBieuDoTheoNgay(dcTuNgay.getDate(), dcDenNgay.getDate(), tuGio, denGio, tsTu, tsDen);
+        veBieuDoTheoNgay(tsTu, tsDen);
     }
 
     private void queryData(Timestamp tsTu, Timestamp tsDen) {
         model.setRowCount(0); long tong = 0; int stt = 1;
-        // Đã sửa 'Hoàn thành' thành 'Đã hoàn thành'
-        String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI') as Ngay, MaNV, TongTien FROM DONHANG " +
+        String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, MaNV, TongTien FROM DONHANG " +
                      "WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' " +
                      "ORDER BY NgayDat DESC";
 
@@ -275,68 +304,75 @@ public class ThongKeDoanhThu extends JPanel {
         } catch (SQLException ex) { ex.printStackTrace(); }
     }
 
-    private void veBieuDoTheoNgay(Date dateTu, Date dateDen, int tuGio, int denGio, Timestamp tsTu, Timestamp tsDen) {
+private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
         DefaultCategoryDataset barDS = new DefaultCategoryDataset();
         DefaultPieDataset<String> pieDS = new DefaultPieDataset<>();
 
+        // --- 1. BIỂU ĐỒ CỘT ---
         try (Connection conn = DatabaseConnection.getConnection()) {
-            String callFunc = "{ ? = call fn_DoanhThuTheoGio(?, ?, ?) }";
-            try (CallableStatement cs = conn.prepareCall(callFunc)) {
-                cs.registerOutParameter(1, Types.NUMERIC);
-                cs.setDate(2, new java.sql.Date(dateTu.getTime()));
-                cs.setDate(3, new java.sql.Date(dateDen.getTime()));
-                
-                int loopStart = (dateTu.compareTo(dateDen) == 0) ? tuGio : 0;
-                int loopEnd = (dateTu.compareTo(dateDen) == 0) ? denGio : 23;
-
-                for (int i = loopStart; i <= loopEnd; i++) {
-                    cs.setInt(4, i);
-                    cs.execute();
-                    double dt = cs.getDouble(1);
-                    if (dt > 0) {
-                        barDS.addValue(dt, "Doanh thu", i + "h");
-                    }
+            String sqlBar = "SELECT TRUNC(NgayDat) as Ngay, SUM(TongTien) as DT " +
+                            "FROM DONHANG " +
+                            "WHERE NgayDat >= ? AND NgayDat <= ? " +
+                            "  AND TrangThai IN (N'Đã hoàn thành', N'Đã giao') " +
+                            "GROUP BY TRUNC(NgayDat) " +
+                            "ORDER BY TRUNC(NgayDat) ASC";
+                            
+            try (PreparedStatement ps = conn.prepareStatement(sqlBar)) {
+                ps.setTimestamp(1, tsTu);
+                ps.setTimestamp(2, tsDen);
+                ResultSet rs = ps.executeQuery();
+                SimpleDateFormat sdf = new SimpleDateFormat("dd/MM");
+                while (rs.next()) {
+                    barDS.addValue(rs.getDouble("DT"), "Doanh thu", sdf.format(rs.getDate("Ngay")));
                 }
             }
+        } catch (SQLException ex) { ex.printStackTrace(); }
 
-            // Đã cập nhật JOIN qua CHITIET_DANHMUC và cập nhật trạng thái 'Đã hoàn thành'
+        // --- 2. BIỂU ĐỒ TRÒN (ĐÃ SỬA LẠI LOGIC JOIN) ---
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            // Câu lệnh mới: Nối thẳng từ SANPHAM (s) sang DANHMUC (d) qua MaDM
             String sqlPie = "SELECT d.TenDM, SUM(ct.ThanhTien) as DT " +
                             "FROM DONHANG h " +
                             "JOIN CHITIET_DONHANG ct ON h.MaDH = ct.MaDH " +
                             "JOIN SANPHAM s ON ct.MaSP = s.MaSP " +
-                            "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
-                            "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
-                            "WHERE h.NgayDat >= ? AND h.NgayDat <= ? AND h.LoaiDon = 'OFFLINE' AND h.TrangThai = N'Đã hoàn thành' " +
+                            "JOIN DANHMUC d ON s.MaDM = d.MaDM " +
+                            "WHERE h.NgayDat >= ? AND h.NgayDat <= ? " +
+                            "  AND h.TrangThai IN (N'Đã hoàn thành', N'Đã giao') " +
                             "GROUP BY d.TenDM";
             
             try (PreparedStatement ps = conn.prepareStatement(sqlPie)) {
                 ps.setTimestamp(1, tsTu);
                 ps.setTimestamp(2, tsDen);
                 ResultSet rs = ps.executeQuery();
-                while (rs.next()) pieDS.setValue(rs.getString("TenDM"), rs.getDouble("DT"));
+                while (rs.next()) {
+                    pieDS.setValue(rs.getString("TenDM"), rs.getDouble("DT"));
+                }
             }
-            
-            JFreeChart bar = ChartFactory.createBarChart("DOANH THU THEO GIỜ", "Khung Giờ", "VNĐ", barDS, PlotOrientation.VERTICAL, false, true, false);
-            JFreeChart pie = ChartFactory.createPieChart("CƠ CẤU DOANH THU", pieDS, true, true, false);
-            ((PiePlot) pie.getPlot()).setLabelGenerator(new StandardPieSectionLabelGenerator("{0}: {2}"));
-            pnlBarChart.setChart(bar); pnlPieChart.setChart(pie);
         } catch (SQLException ex) { ex.printStackTrace(); }
+        
+        // --- 3. ĐẨY LÊN GIAO DIỆN ---
+        JFreeChart bar = ChartFactory.createBarChart("DOANH THU THEO NGÀY", "Ngày", "VNĐ", barDS, PlotOrientation.VERTICAL, false, true, false);
+        JFreeChart pie = ChartFactory.createPieChart("CƠ CẤU DOANH THU", pieDS, true, true, false);
+        
+        // Thêm label hiển thị % cho biểu đồ tròn
+        PiePlot plot = (PiePlot) pie.getPlot();
+        plot.setLabelGenerator(new StandardPieSectionLabelGenerator("{0}: {2}"));
+        
+        pnlBarChart.setChart(bar); 
+        pnlPieChart.setChart(pie);
+        pnlBarChart.repaint(); 
+        pnlPieChart.repaint();
     }
 
     private void moCuaSoXemTruoc() {
-        if (dcTuNgay.getDate() == null || dcDenNgay.getDate() == null) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn ngày tháng!");
-            return;
-        }
+        if (dcTuNgay.getDate() == null || dcDenNgay.getDate() == null) return;
 
         JDialog dialog = new JDialog((Frame) null, "Xem trước báo cáo", true);
         dialog.setSize(1000, 700); dialog.setLocationRelativeTo(this);
         dialog.setLayout(new BorderLayout(15, 15));
 
-        int tuGio = cboTuGio.getSelectedIndex();
-        int denGio = cboDenGio.getSelectedIndex();
-        Timestamp tsTu = getTimestampBoundary(dcTuNgay.getDate(), tuGio, false);
-        Timestamp tsDen = getTimestampBoundary(dcDenNgay.getDate(), denGio, true);
+        Timestamp tsTu = getExactTimestamp(dcTuNgay.getDate(), cboTuGio.getSelectedIndex(), cboTuPhut.getSelectedIndex(), cboTuGiay.getSelectedIndex());
+        Timestamp tsDen = getExactTimestamp(dcDenNgay.getDate(), cboDenGio.getSelectedIndex(), cboDenPhut.getSelectedIndex(), cboDenGiay.getSelectedIndex());
 
         JEditorPane txtPreview = new JEditorPane(); 
         txtPreview.setContentType("text/html");
@@ -345,15 +381,12 @@ public class ThongKeDoanhThu extends JPanel {
         dialog.add(new JScrollPane(txtPreview), BorderLayout.CENTER);
 
         JPanel pnlBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 10));
-        
         JButton btnLuu = new JButton("Xác nhận lưu PDF");
         btnLuu.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnLuu.setBackground(YELLOW_BTN); 
         btnLuu.setForeground(Color.BLACK);
         btnLuu.setPreferredSize(new Dimension(160, 35));
-        btnLuu.setFocusPainted(false);
-        btnLuu.setOpaque(true);
-        btnLuu.setBorderPainted(false);
+        btnLuu.setFocusPainted(false); btnLuu.setBorderPainted(false);
         pnlBtn.add(btnLuu);
 
         btnLuu.addActionListener(e -> {
@@ -369,7 +402,7 @@ public class ThongKeDoanhThu extends JPanel {
     }
 
     private String generatePreviewContent(Timestamp tsTu, Timestamp tsDen) {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
         DecimalFormat df = new DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder("<html><body style='font-family: Arial; padding: 20px;'>");
         sb.append("<h2 align='center' style='color:#D4AF37;'>CỬA HÀNG BEAUTY SHOP</h2>");
@@ -380,7 +413,7 @@ public class ThongKeDoanhThu extends JPanel {
         
         long tong = 0;
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
+             PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
             ps.setTimestamp(1, tsTu);
             ps.setTimestamp(2, tsDen);
             ResultSet rs = ps.executeQuery();
@@ -413,14 +446,13 @@ public class ThongKeDoanhThu extends JPanel {
             
             long tong = 0;
             try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
+                 PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
                 ps.setTimestamp(1, tsTu);
                 ps.setTimestamp(2, tsDen);
                 ResultSet rs = ps.executeQuery();
                 int i = 1;
                 while (rs.next()) {
                     long val = rs.getLong("TongTien"); tong += val;
-                    
                     PdfPCell cStt = new PdfPCell(new Phrase(String.valueOf(i++), fNormal)); cStt.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cStt);
                     PdfPCell cMa = new PdfPCell(new Phrase(rs.getString(1), fNormal)); cMa.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cMa);
                     PdfPCell cTime = new PdfPCell(new Phrase(rs.getString(2), fNormal)); cTime.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cTime);
