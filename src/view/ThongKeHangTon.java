@@ -115,13 +115,12 @@ public class ThongKeHangTon extends JPanel {
         int tong = 0; int stt = 1;
         String selected = (String) cbDanhMuc.getSelectedItem();
         
-        // SỬA ĐỔI LỚN: Xây dựng câu lệnh SQL phù hợp với mô hình N-N
+        // SỬA ĐỔI: Sử dụng cấu trúc 1-N mới của Database
         String sql = "SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ";
         
-        // Nếu chọn danh mục cụ thể, tiến hành JOIN qua bảng trung gian
+        // Nối thẳng với DANHMUC qua MaDM
         if (selected != null && !selected.equals("Tất cả")) {
-            sql += "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
-                   "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
+            sql += "JOIN DANHMUC d ON s.MaDM = d.MaDM " +
                    "WHERE d.TenDM = ? ";
         }
         
