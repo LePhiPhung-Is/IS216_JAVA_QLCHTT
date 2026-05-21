@@ -95,7 +95,7 @@ public class HoSoKhachHangPanel extends JPanel {
         
         JButton btnLuuThongTin = new JButton("LƯU THÔNG TIN");
         btnLuuThongTin.setBackground(Color.BLACK);
-        btnLuuThongTin.setForeground(Color.WHITE);
+        btnLuuThongTin.setForeground(Color.BLACK);
         btnLuuThongTin.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnLuuThongTin.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLuuThongTin.addActionListener(e -> capNhatThongTinCaNhan());
@@ -116,8 +116,8 @@ public class HoSoKhachHangPanel extends JPanel {
         pnlFormPhai.add(new JLabel("Xác nhận MK mới:")); pnlFormPhai.add(txtXacNhanMK);
 
         JButton btnDoiMK = new JButton("ĐỔI MẬT KHẨU");
-        btnDoiMK.setBackground(new Color(220, 53, 69));
-        btnDoiMK.setForeground(Color.WHITE);
+        btnDoiMK.setBackground(new Color(220, 230, 230));
+        btnDoiMK.setForeground(Color.BLACK);
         btnDoiMK.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnDoiMK.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnDoiMK.addActionListener(e -> doiMatKhau());

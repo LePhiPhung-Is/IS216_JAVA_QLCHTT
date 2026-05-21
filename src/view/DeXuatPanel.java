@@ -10,6 +10,7 @@ import java.awt.*;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -18,29 +19,45 @@ public class DeXuatPanel extends JPanel {
 
     private final Color MAIN_BG = new Color(244, 247, 246);
     private final Color BRAND_GOLD = new Color(212, 175, 55);
-    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
+    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
 
     private JPanel gridPanel;
-    
-    // Khai báo biến để nhận Mã KH từ KhachHang_UI truyền sang
-    // Sửa thành mã KH bạn muốn test hiện có trong Database
-private String currentMaKH = "KH1779215156839";
+    private String currentMaKH;
 
-    // BỔ SUNG THAM SỐ String maKH VÀO CONSTRUCTOR
     public DeXuatPanel(String maKH) {
-        this.currentMaKH = maKH; // Gán mã KH vào biến cục bộ
+        this.currentMaKH = maKH; 
 
         setLayout(new BorderLayout(0, 20));
         setBackground(MAIN_BG);
         setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        // ===== TIÊU ĐỀ =====
+        // ========================================================
+        // HEADER: TIÊU ĐỀ + NÚT LÀM MỚI
+        // ========================================================
+        JPanel pnlHeader = new JPanel(new BorderLayout());
+        pnlHeader.setBackground(MAIN_BG);
+
         JLabel lblTitle = new JLabel("✨ SẢN PHẨM CAO CẤP DÀNH CHO BẠN ✨", SwingConstants.CENTER);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitle.setForeground(new Color(5, 5, 5));
-        add(lblTitle, BorderLayout.NORTH);
+        
+        JButton btnReset = new JButton("🔄 Làm mới");
+        btnReset.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnReset.setBackground(BRAND_GOLD);
+        btnReset.setForeground(Color.BLACK);
+        btnReset.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnReset.setFocusPainted(false);
+        // Bắt sự kiện bấm nút Làm mới sẽ gọi lại hàm load data
+        btnReset.addActionListener(e -> loadDeXuatSanPham());
 
-        // ===== LƯỚI SẢN PHẨM =====
+        pnlHeader.add(lblTitle, BorderLayout.CENTER);
+        pnlHeader.add(btnReset, BorderLayout.EAST);
+
+        add(pnlHeader, BorderLayout.NORTH);
+
+        // ========================================================
+        // LƯỚI SẢN PHẨM
+        // ========================================================
         gridPanel = new JPanel(new GridLayout(0, 4, 20, 20)); 
         gridPanel.setBackground(MAIN_BG);
         
@@ -50,20 +67,28 @@ private String currentMaKH = "KH1779215156839";
         
         add(scrollPane, BorderLayout.CENTER);
 
+        // Load lần đầu tiên khi mở Panel
         loadDeXuatSanPham();
     }
 
     private void loadDeXuatSanPham() {
+        // 1. Dọn sạch các sản phẩm cũ đang hiển thị trên lưới
+        gridPanel.removeAll();
+
+        // 2. Kéo danh sách ngẫu nhiên mới từ DB
         List<SanPham> dsDeXuat = new SanPhamDAO().getSanPhamDeXuat();
         
         if (dsDeXuat.isEmpty()) {
             gridPanel.add(new JLabel("Chưa có sản phẩm nào để đề xuất..."));
-            return;
+        } else {
+            for (SanPham sp : dsDeXuat) {
+                gridPanel.add(createProductCard(sp));
+            }
         }
 
-        for (SanPham sp : dsDeXuat) {
-            gridPanel.add(createProductCard(sp));
-        }
+        // 3. Ép Java cập nhật và vẽ lại giao diện ngay lập tức
+        gridPanel.revalidate();
+        gridPanel.repaint();
     }
 
     private JPanel createProductCard(SanPham sp) {
@@ -74,14 +99,14 @@ private String currentMaKH = "KH1779215156839";
                 new EmptyBorder(10, 10, 10, 10)
         ));
 
-        // 1. Phần Ảnh 
+        // Phần Ảnh 
         JLabel lblAnh = new JLabel();
         lblAnh.setHorizontalAlignment(SwingConstants.CENTER);
         lblAnh.setPreferredSize(new Dimension(200, 200));
         lblAnh.setIcon(loadAndResizeImage(sp.getHinhAnh(), 200, 200));
         card.add(lblAnh, BorderLayout.NORTH);
 
-        // 2. Phần Thông tin 
+        // Phần Thông tin 
         JPanel pnlInfo = new JPanel(new GridLayout(4, 1, 0, 5));
         pnlInfo.setBackground(Color.WHITE);
         
@@ -108,7 +133,7 @@ private String currentMaKH = "KH1779215156839";
         
         card.add(pnlInfo, BorderLayout.CENTER);
 
-        // 3. NÚT THÊM VÀO GIỎ HÀNG
+        // NÚT THÊM VÀO GIỎ HÀNG
         JButton btnAddCart = new JButton("🛒 THÊM VÀO GIỎ");
         btnAddCart.setBackground(BRAND_GOLD);
         btnAddCart.setForeground(Color.BLACK);
@@ -129,52 +154,66 @@ private String currentMaKH = "KH1779215156839";
     }
 
     private void xuLyThemVaoGioHang(SanPham sp) {
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            
-            // 1. Kiểm tra Giỏ Hàng
-            String sqlCheckGio = "SELECT MaGH FROM GIOHANG WHERE MaKH = ?";
-            PreparedStatement psCheck = conn.prepareStatement(sqlCheckGio);
-            psCheck.setString(1, currentMaKH);
-            ResultSet rsGio = psCheck.executeQuery();
-            
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            conn.setAutoCommit(false); 
+
             String maGH = "";
-            if (rsGio.next()) {
-                maGH = rsGio.getString("MaGH"); 
-            } else {
-                maGH = "GH" + System.currentTimeMillis(); 
-                String sqlTaoGio = "INSERT INTO GIOHANG (MaGH, MaKH) VALUES (?, ?)";
-                PreparedStatement psTao = conn.prepareStatement(sqlTaoGio);
-                psTao.setString(1, maGH);
-                psTao.setString(2, currentMaKH);
-                psTao.executeUpdate();
+            
+            String sqlCheckGio = "SELECT MaGH FROM GIOHANG WHERE MaKH = ?";
+            try (PreparedStatement psCheck = conn.prepareStatement(sqlCheckGio)) {
+                psCheck.setString(1, currentMaKH);
+                try (ResultSet rsGio = psCheck.executeQuery()) {
+                    if (rsGio.next()) {
+                        maGH = rsGio.getString("MaGH"); 
+                    } else {
+                        maGH = "GH" + System.currentTimeMillis(); 
+                        String sqlTaoGio = "INSERT INTO GIOHANG (MaGH, MaKH) VALUES (?, ?)";
+                        try (PreparedStatement psTao = conn.prepareStatement(sqlTaoGio)) {
+                            psTao.setString(1, maGH);
+                            psTao.setString(2, currentMaKH);
+                            psTao.executeUpdate();
+                        }
+                    }
+                }
             }
 
-            // 2. Thêm vào Chi Tiết Giỏ
-            // 2. Kiểm tra Chi Tiết Giỏ
-String sqlCheckChiTiet = "SELECT SoLuong FROM CHITIET_GIOHANG WHERE MaGH = ? AND MaSP = ?";
-PreparedStatement psCheckCT = conn.prepareStatement(sqlCheckChiTiet);
-psCheckCT.setString(1, maGH);
-psCheckCT.setString(2, sp.getMaSP());
-ResultSet rsCT = psCheckCT.executeQuery();
+            String sqlCheckChiTiet = "SELECT SoLuong FROM CHITIET_GIOHANG WHERE MaGH = ? AND MaSP = ?";
+            try (PreparedStatement psCheckCT = conn.prepareStatement(sqlCheckChiTiet)) {
+                psCheckCT.setString(1, maGH);
+                psCheckCT.setString(2, sp.getMaSP());
+                try (ResultSet rsCT = psCheckCT.executeQuery()) {
+                    if (rsCT.next()) {
+                        conn.rollback(); 
+                        JOptionPane.showMessageDialog(this, 
+                            "Sản phẩm [" + sp.getTenSP() + "] đã có trong giỏ hàng!\nBạn có thể thay đổi số lượng ở tab Giỏ Hàng.", 
+                            "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+                        return; 
+                    }
+                }
+            }
 
-if (rsCT.next()) {
-    // SẢN PHẨM ĐÃ CÓ TRONG GIỎ -> BÁO LỖI VÀ DỪNG LẠI
-    JOptionPane.showMessageDialog(this, 
-        "Sản phẩm [" + sp.getTenSP() + "] đã có trong giỏ hàng!\nBạn có thể thay đổi số lượng ở tab Giỏ Hàng.", 
-        "Thông báo", JOptionPane.INFORMATION_MESSAGE);
-} else {
-    // CHƯA CÓ THÌ THÊM MỚI VỚI SỐ LƯỢNG 1
-    String sqlInsertCT = "INSERT INTO CHITIET_GIOHANG (MaGH, MaSP, SoLuong) VALUES (?, ?, 1)";
-    PreparedStatement psIns = conn.prepareStatement(sqlInsertCT);
-    psIns.setString(1, maGH);
-    psIns.setString(2, sp.getMaSP());
-    psIns.executeUpdate();
-    
-    JOptionPane.showMessageDialog(this, "Đã thêm [" + sp.getTenSP() + "] vào giỏ hàng!\nHãy sang tab 'ĐẶT HÀNG' để thanh toán nhé.");
-}
+            String sqlInsertCT = "INSERT INTO CHITIET_GIOHANG (MaGH, MaSP, SoLuong) VALUES (?, ?, 1)";
+            try (PreparedStatement psIns = conn.prepareStatement(sqlInsertCT)) {
+                psIns.setString(1, maGH);
+                psIns.setString(2, sp.getMaSP());
+                psIns.executeUpdate();
+            }
+
+            conn.commit(); 
+            JOptionPane.showMessageDialog(this, "Đã thêm [" + sp.getTenSP() + "] vào giỏ hàng!\nHãy sang tab 'GIỎ HÀNG' để thanh toán nhé.");
+
         } catch (Exception ex) {
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException e) { e.printStackTrace(); }
+            }
             ex.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL khi thêm vào giỏ hàng!", "Lỗi", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL khi thêm vào giỏ hàng!\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+        } finally {
+            if (conn != null) {
+                try { conn.setAutoCommit(true); conn.close(); } catch (SQLException e) { e.printStackTrace(); }
+            }
         }
     }
 

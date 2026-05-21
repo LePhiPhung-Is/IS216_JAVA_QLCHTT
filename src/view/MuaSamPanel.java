@@ -18,7 +18,7 @@ public class MuaSamPanel extends JPanel {
 
     private final Color MAIN_BG = new Color(244, 247, 246);
     private final Color BRAND_GOLD = new Color(212, 175, 55);
-    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
+    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
 
     private DefaultTableModel cartModel;
     private JTable cartTable;
@@ -48,40 +48,36 @@ public class MuaSamPanel extends JPanel {
         JPanel pnlGioHang = new JPanel(new BorderLayout(0, 10));
         pnlGioHang.setBackground(MAIN_BG);
 
-        // Bổ sung thêm "Size" và "Màu Sắc"
-        // Index: 0(Chọn), 1(Ảnh), 2(Mã SP), 3(Tên SP), 4(Size), 5(Màu Sắc), 6(Số Lượng), 7(Đơn Giá), 8(Thành Tiền)
         String[] cartCols = {"Chọn", "Hình Ảnh", "Mã SP", "Tên Sản Phẩm", "Size", "Màu Sắc", "Số Lượng", "Đơn Giá", "Thành Tiền"};
         cartModel = new DefaultTableModel(cartCols, 0) {
             @Override 
             public Class<?> getColumnClass(int col) {
-                if (col == 0) return Boolean.class; // Cột tick chọn
-                if (col == 1) return Icon.class;    // Cột render ảnh
+                if (col == 0) return Boolean.class; 
+                if (col == 1) return Icon.class;    
                 return super.getColumnClass(col);
             }
             @Override 
             public boolean isCellEditable(int row, int col) {
-                return col == 0 || col == 6; // Chỉ cho tick Chọn (0) và sửa Số Lượng (6)
+                return col == 0 || col == 6; 
             }
             @Override 
             public void setValueAt(Object aValue, int row, int column) {
                 super.setValueAt(aValue, row, column);
-                if (column == 0 || column == 6) capNhatTongTien(); // Tự tính tiền khi thao tác
+                if (column == 0 || column == 6) capNhatTongTien(); 
             }
         };
 
         cartTable = new JTable(cartModel);
-        cartTable.setRowHeight(80); // Tăng chiều cao dòng để chứa vừa ảnh
+        cartTable.setRowHeight(80); 
         cartTable.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         
-        // Chỉnh độ rộng cột
         cartTable.getColumnModel().getColumn(0).setMaxWidth(50);
-        cartTable.getColumnModel().getColumn(1).setPreferredWidth(80); 
-        cartTable.getColumnModel().getColumn(1).setMaxWidth(90);
-        cartTable.getColumnModel().getColumn(4).setMaxWidth(60); // Size
-        cartTable.getColumnModel().getColumn(5).setMaxWidth(80); // Màu
-        cartTable.getColumnModel().getColumn(6).setMaxWidth(80); // Số lượng
+        cartTable.getColumnModel().getColumn(1).setPreferredWidth(80);
+cartTable.getColumnModel().getColumn(1).setMaxWidth(90);
+        cartTable.getColumnModel().getColumn(4).setMaxWidth(60); 
+        cartTable.getColumnModel().getColumn(5).setMaxWidth(80); 
+        cartTable.getColumnModel().getColumn(6).setMaxWidth(80); 
         
-        // Format tiền tệ cho cột Đơn Giá (7) và Thành Tiền (8)
         DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer();
         rightRenderer.setHorizontalAlignment(JLabel.RIGHT);
         
@@ -99,12 +95,11 @@ public class MuaSamPanel extends JPanel {
         scrollPane.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
         pnlGioHang.add(scrollPane, BorderLayout.CENTER);
 
-        // Nút Xóa khỏi giỏ hàng
         JPanel pnlHanhDongGio = new JPanel(new FlowLayout(FlowLayout.LEFT));
         pnlHanhDongGio.setBackground(MAIN_BG);
         JButton btnXoaGio = new JButton("🗑️ Xóa Sản Phẩm Đã Chọn");
         btnXoaGio.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnXoaGio.setForeground(Color.BLACK); // Đổi chữ sang ĐEN
+        btnXoaGio.setForeground(Color.BLACK); 
         btnXoaGio.addActionListener(e -> xuLyXoaKhoiGio());
         pnlHanhDongGio.add(btnXoaGio);
         pnlGioHang.add(pnlHanhDongGio, BorderLayout.NORTH);
@@ -125,28 +120,23 @@ public class MuaSamPanel extends JPanel {
         pnlCheckout.add(lblTongTienGioHang, BorderLayout.CENTER);
 
         JButton btnCheckout = new JButton("TIẾN HÀNH ĐẶT HÀNG");
-        btnCheckout.setBackground(BRAND_GOLD); // NỀN VÀNG
-        btnCheckout.setForeground(Color.BLACK); // CHỮ MÀU ĐEN
+        btnCheckout.setBackground(BRAND_GOLD); 
+        btnCheckout.setForeground(Color.BLACK); 
         btnCheckout.setFont(new Font("Segoe UI", Font.BOLD, 16));
         btnCheckout.setPreferredSize(new Dimension(250, 50));
         btnCheckout.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCheckout.addActionListener(e -> hienThiFormDatHang());
-        pnlCheckout.add(btnCheckout, BorderLayout.EAST);
+pnlCheckout.add(btnCheckout, BorderLayout.EAST);
 
         pnlGioHang.add(pnlCheckout, BorderLayout.SOUTH);
 
         add(pnlGioHang, BorderLayout.CENTER);
 
-        // Tải dữ liệu giỏ hàng ngay khi mở Tab
         loadGioHangTuDB();
     }
 
-    // ========================================================
-    // HÀM LOAD DỮ LIỆU TỪ DATABASE
-    // ========================================================
     public void loadGioHangTuDB() {
         cartModel.setRowCount(0); 
-        // Lấy thêm KichCo và MauSac từ bảng SANPHAM
         String sql = "SELECT cg.MaSP, sp.TenSP, sp.HinhAnh, sp.KichCo, sp.MauSac, cg.SoLuong, sp.GiaBan " +
                      "FROM GIOHANG gh " +
                      "JOIN CHITIET_GIOHANG cg ON gh.MaGH = cg.MaGH " +
@@ -164,13 +154,12 @@ public class MuaSamPanel extends JPanel {
                     String hinhAnh = rs.getString("HinhAnh");
                     String size = rs.getString("KichCo");
                     String mau = rs.getString("MauSac");
-                    if (mau == null) mau = "Mặc định"; // Phòng trường hợp DB ko có màu
+                    if (mau == null) mau = "Mặc định"; 
                     
                     int soLuong = rs.getInt("SoLuong");
                     double donGia = rs.getDouble("GiaBan");
                     double thanhTien = soLuong * donGia;
 
-                    // Load ảnh
                     ImageIcon icon = loadAndResizeImage(hinhAnh, 70, 70);
 
                     cartModel.addRow(new Object[]{
@@ -185,9 +174,6 @@ public class MuaSamPanel extends JPanel {
         }
     }
 
-    // ========================================================
-    // HÀM XÓA SẢN PHẨM KHỎI GIỎ HÀNG
-    // ========================================================
     private void xuLyXoaKhoiGio() {
         int row = cartTable.getSelectedRow();
         if (row < 0) { 
@@ -212,13 +198,10 @@ public class MuaSamPanel extends JPanel {
                 capNhatTongTien();
             }
         } catch (Exception ex) {
-            ex.printStackTrace();
+ex.printStackTrace();
         }
     }
 
-    // ========================================================
-    // HÀM TỰ ĐỘNG TÍNH LẠI TIỀN KHI TICK CHỌN/ĐỔI SỐ LƯỢNG
-    // ========================================================
     private void capNhatTongTien() {
         double tong = 0;
         int soItemDuocChon = 0;
@@ -227,7 +210,6 @@ public class MuaSamPanel extends JPanel {
             Boolean isSelected = (Boolean) cartModel.getValueAt(i, 0);
             if (isSelected != null && isSelected) {
                 try {
-                    // Update index mới: Số Lượng (6), Đơn Giá (7), Thành Tiền (8)
                     int sl = Integer.parseInt(cartModel.getValueAt(i, 6).toString());
                     double gia = (double) cartModel.getValueAt(i, 7);
                     cartModel.setValueAt(sl * gia, i, 8); 
@@ -239,16 +221,13 @@ public class MuaSamPanel extends JPanel {
         lblTongTienGioHang.setText(String.format("Tổng thanh toán (%d Sản phẩm): %s", soItemDuocChon, currencyVN.format(tong)));
     }
 
-    // ========================================================
-    // FORM ĐẶT HÀNG (CHỐT ĐƠN) TÍCH HỢP SỔ ĐỊA CHỈ
-    // ========================================================
     private void hienThiFormDatHang() {
         boolean hasItem = false;
         double tongTienChot = 0;
         for (int i = 0; i < cartModel.getRowCount(); i++) {
             if ((Boolean) cartModel.getValueAt(i, 0)) { 
                 hasItem = true; 
-                tongTienChot += (double) cartModel.getValueAt(i, 8); // Thành tiền ở cột 8
+                tongTienChot += (double) cartModel.getValueAt(i, 8); 
             }
         }
         if (!hasItem) { 
@@ -257,19 +236,17 @@ public class MuaSamPanel extends JPanel {
         }
 
         JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Xác Nhận Đặt Hàng", true);
-        dialog.setSize(500, 480); // Tăng form cao lên chút cho thoáng
+        dialog.setSize(500, 480); 
         dialog.setLocationRelativeTo(this);
         
         JPanel pnlForm = new JPanel(new GridLayout(6, 2, 10, 15));
         pnlForm.setBorder(new EmptyBorder(20, 20, 20, 20));
         
-        // --- LOGIC SỔ ĐỊA CHỈ ---
         src.dao.DiaChiDAO dcDAO = new src.dao.DiaChiDAO();
         java.util.List<src.model.DiaChi> dsDiaChi = dcDAO.layDanhSachDiaChi(currentMaKH);
         
         JComboBox<src.model.DiaChi> cmbSoDiaChi = new JComboBox<>();
         
-        // YÊU CẦU 1: CUSTOM RENDERER ĐỂ XÓA KÝ TỰ ( , , ) THỪA THÃI
         cmbSoDiaChi.setRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
@@ -277,7 +254,7 @@ public class MuaSamPanel extends JPanel {
                 if (value instanceof src.model.DiaChi) {
                     src.model.DiaChi dc = (src.model.DiaChi) value;
                     if (dc.getMaDC() == null || dc.getMaDC().isEmpty()) {
-                        setText("--- Chọn địa chỉ đã lưu ---"); // Hiển thị gọn gàng khi chưa chọn
+                        setText("--- Chọn địa chỉ đã lưu ---"); 
                     } else {
                         setText(dc.getTenNguoiNhan() + " - " + dc.getSdtNguoiNhan() + " (" + dc.getDiaChiChiTiet() + ", " + dc.getPhuongXa() + ", " + dc.getTinhThanh() + ")");
                     }
@@ -286,9 +263,8 @@ public class MuaSamPanel extends JPanel {
             }
         });
 
-        // Add item rỗng ban đầu (Nhờ Renderer ở trên, nó sẽ chỉ hiện "--- Chọn địa chỉ đã lưu ---")
         cmbSoDiaChi.addItem(new src.model.DiaChi("", "", "", "", "", "", ""));
-        for (src.model.DiaChi dc : dsDiaChi) {
+for (src.model.DiaChi dc : dsDiaChi) {
             cmbSoDiaChi.addItem(dc);
         }
 
@@ -300,13 +276,11 @@ public class MuaSamPanel extends JPanel {
         
         JTextArea txtDiaChi = new JTextArea(3, 20);
         txtDiaChi.setLineWrap(true);
-        // YÊU CẦU 2: SET FONT ĐẸP CHO Ô NHẬP ĐỊA CHỈ
         txtDiaChi.setFont(new Font("Segoe UI", Font.PLAIN, 14)); 
         
         JComboBox<String> cmbPhuongThuc = new JComboBox<>(new String[]{"Thanh toán khi nhận hàng (COD)", "Chuyển khoản Ngân hàng"});
         cmbPhuongThuc.setFont(new Font("Segoe UI", Font.PLAIN, 14));
 
-        // Sự kiện: Tự động điền khi chọn địa chỉ
         cmbSoDiaChi.addActionListener(e -> {
             src.model.DiaChi selected = (src.model.DiaChi) cmbSoDiaChi.getSelectedItem();
             if (selected != null && selected.getMaDC() != null && !selected.getMaDC().isEmpty()) {
@@ -341,8 +315,7 @@ public class MuaSamPanel extends JPanel {
             String thongTinGiaoHang = String.format("Người nhận: %s | SĐT: %s | Địa chỉ: %s", txtTen.getText(), txtSdt.getText(), txtDiaChi.getText());
             thucHienDatHangToDB(selectedDC.getMaDC(), thongTinGiaoHang, cmbPhuongThuc.getSelectedItem().toString(), finalTongTienChot, dialog);
         });
-
-        dialog.add(pnlForm, BorderLayout.CENTER);
+dialog.add(pnlForm, BorderLayout.CENTER);
         dialog.add(btnXacNhan, BorderLayout.SOUTH);
         dialog.setVisible(true);
     }
@@ -366,7 +339,8 @@ public class MuaSamPanel extends JPanel {
             psDH.executeUpdate();
 
             // 2. Chuyển SP từ Giỏ sang Chi Tiết Đơn Hàng
-            String sqlCTDH = "INSERT INTO CHITIET_DONHANG (MaDH, MaSP, SoLuong, DonGia, ThanhTien) VALUES (?, ?, ?, ?, ?)";
+            // ĐÃ FIX: Xóa cột ThanhTien khỏi câu lệnh INSERT vì đây là cột ảo
+            String sqlCTDH = "INSERT INTO CHITIET_DONHANG (MaDH, MaSP, SoLuong, DonGia) VALUES (?, ?, ?, ?)";
             String sqlDelGio = "DELETE FROM CHITIET_GIOHANG WHERE MaSP = ? AND MaGH = (SELECT MaGH FROM GIOHANG WHERE MaKH = ?)";
             
             PreparedStatement psCTDH = conn.prepareStatement(sqlCTDH);
@@ -379,13 +353,12 @@ public class MuaSamPanel extends JPanel {
                     String maSP = cartModel.getValueAt(i, 2).toString();
                     int sl = Integer.parseInt(cartModel.getValueAt(i, 6).toString());
                     double donGia = (double) cartModel.getValueAt(i, 7);
-                    double thanhTien = (double) cartModel.getValueAt(i, 8);
 
                     psCTDH.setString(1, maDH);
                     psCTDH.setString(2, maSP);
                     psCTDH.setInt(3, sl);
                     psCTDH.setDouble(4, donGia);
-                    psCTDH.setDouble(5, thanhTien);
+                    // ĐÃ XÓA psCTDH.setDouble(5, thanhTien);
                     psCTDH.addBatch();
 
                     psDelGio.setString(1, maSP);
@@ -399,92 +372,23 @@ public class MuaSamPanel extends JPanel {
 
             conn.commit(); 
             
-            // Đóng hộp thoại ngay lập tức để UX không bị khựng
             dialog.dispose();
             JOptionPane.showMessageDialog(this, "🎉 Đặt hàng thành công!\nĐơn hàng đang chờ shop duyệt. Bạn có thể theo dõi tại tab 'Lịch sử & Hủy đơn'.");
             
-            // YÊU CẦU 3: CẬP NHẬT GIAO DIỆN MƯỢT MÀ VÀ ĐỒNG BỘ DATA BẰNG THREAD RIÊNG
             SwingUtilities.invokeLater(() -> {
-                loadGioHangTuDB(); // Gọi tải lại giỏ hàng (DB lúc này đã xóa xong chi tiết giỏ)
+loadGioHangTuDB(); 
             });
             
         } catch (Exception ex) {
             if (conn != null) try { conn.rollback(); } catch (SQLException e) {}
-            System.err.println("=== LỖI KHI LƯU ĐƠN HÀNG ===");
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(dialog, "Lỗi hệ thống khi đặt hàng!");
-        } finally {
-            if (conn != null) try { conn.setAutoCommit(true); conn.close(); } catch (SQLException e) {}
-        }
-    }
-    private void thucHienDatHangToDB(String ghiChuGiaoHang, String phuongThuc, double tongTien, JDialog dialog) {
-        Connection conn = null;
-        try {
-            conn = DatabaseConnection.getConnection();
-            conn.setAutoCommit(false); 
-
-            // 1. Tạo Đơn Hàng (LoaiDon = 'ONLINE', GhiChu = Địa chỉ nhận)
-            String maDH = "DH" + System.currentTimeMillis();
-            String sqlDH = "INSERT INTO DONHANG (MaDH, MaKH, LoaiDon, TrangThai, TongTien, HinhThucThanhToan, GhiChu, NgayDat) VALUES (?, ?, 'ONLINE', 'Chờ xác nhận', ?, ?, ?, SYSDATE)";
-            PreparedStatement psDH = conn.prepareStatement(sqlDH);
-            psDH.setString(1, maDH);
-            psDH.setString(2, currentMaKH);
-            psDH.setDouble(3, tongTien);
-            psDH.setString(4, phuongThuc.contains("COD") ? "Tiền mặt" : "Chuyển khoản");
-            psDH.setString(5, ghiChuGiaoHang);
-            psDH.executeUpdate();
-
-            // 2. Chuyển SP từ Giỏ sang Chi Tiết Đơn Hàng
-            String sqlCTDH = "INSERT INTO CHITIET_DONHANG (MaDH, MaSP, SoLuong, DonGia, ThanhTien) VALUES (?, ?, ?, ?, ?)";
-            String sqlDelGio = "DELETE FROM CHITIET_GIOHANG WHERE MaSP = ? AND MaGH = (SELECT MaGH FROM GIOHANG WHERE MaKH = ?)";
-            
-            PreparedStatement psCTDH = conn.prepareStatement(sqlCTDH);
-            PreparedStatement psDelGio = conn.prepareStatement(sqlDelGio);
-
-            for (int i = 0; i < cartModel.getRowCount(); i++) {
-                Boolean isSelected = (Boolean) cartModel.getValueAt(i, 0);
-                if (isSelected != null && isSelected) {
-                    
-                    // Lấy theo Index mới: MaSP(2), SoLuong(6), DonGia(7), ThanhTien(8)
-                    String maSP = cartModel.getValueAt(i, 2).toString();
-                    int sl = Integer.parseInt(cartModel.getValueAt(i, 6).toString());
-                    double donGia = (double) cartModel.getValueAt(i, 7);
-                    double thanhTien = (double) cartModel.getValueAt(i, 8);
-
-                    psCTDH.setString(1, maDH);
-                    psCTDH.setString(2, maSP);
-                    psCTDH.setInt(3, sl);
-                    psCTDH.setDouble(4, donGia);
-                    psCTDH.setDouble(5, thanhTien);
-                    psCTDH.addBatch();
-
-                    psDelGio.setString(1, maSP);
-                    psDelGio.setString(2, currentMaKH);
-                    psDelGio.addBatch();
-                }
-            }
-
-            psCTDH.executeBatch();
-            psDelGio.executeBatch();
-
-            conn.commit(); 
-            JOptionPane.showMessageDialog(dialog, "🎉 Đặt hàng thành công!\nĐơn hàng đang chờ shop duyệt. Bạn có thể theo dõi tại tab 'Lịch sử & Hủy đơn'.");
-            dialog.dispose();
-            
-            loadGioHangTuDB(); // Reload lại UI giỏ hàng
-            
-        } catch (Exception ex) {
-            if (conn != null) try { conn.rollback(); } catch (SQLException e) {}
-            ex.printStackTrace();
-            JOptionPane.showMessageDialog(dialog, "Lỗi hệ thống khi đặt hàng!");
+            ex.printStackTrace(); // In lỗi thật ra Console
+            // Hiện thẳng câu lỗi thật lên màn hình để dễ bắt bệnh nếu còn lỗi khác
+            JOptionPane.showMessageDialog(dialog, "Lỗi Database:\n" + ex.getMessage(), "Lỗi SQL", JOptionPane.ERROR_MESSAGE);
         } finally {
             if (conn != null) try { conn.setAutoCommit(true); conn.close(); } catch (SQLException e) {}
         }
     }
 
-    // ========================================================
-    // HÀM TIỆN ÍCH: TẢI VÀ RESIZE HÌNH ẢNH
-    // ========================================================
     private ImageIcon loadAndResizeImage(String imgName, int w, int h) {
         try {
             String path = "src/assets/product_images/" + imgName;

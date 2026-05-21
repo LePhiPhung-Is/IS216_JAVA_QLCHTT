@@ -24,7 +24,7 @@ public class KhachHang_UI extends JFrame {
     private DonHangCuaToiPanel donHangCuaToiPanel;
 
     // Mã khách hàng test (Thay đổi theo ý bạn)
-    private String currentMaKH = "KH1779215156839"; 
+    private String currentMaKH = "KH01"; 
 
     public KhachHang_UI() {
         setTitle("Khách Hàng - Beauty Shop");
