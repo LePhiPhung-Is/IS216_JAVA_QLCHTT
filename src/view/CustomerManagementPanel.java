@@ -165,6 +165,21 @@ public class CustomerManagementPanel extends JPanel {
         btnSave.setBackground(BRAND_GOLD);
         btnSave.setPreferredSize(new Dimension(0, 45));
         btnSave.addActionListener(e -> {
+            String ten = fTen.getText().trim();
+            String sdt = fSDT.getText().trim();
+
+            // 1. Kiểm tra rỗng
+            if(ten.isEmpty() || sdt.isEmpty()) {
+                JOptionPane.showMessageDialog(d, "Vui lòng nhập Tên và SĐT!");
+                return;
+            }
+            
+            // 2. THÊM MỚI: Kiểm tra định dạng số điện thoại bằng Regex
+            // (Bắt buộc bắt đầu bằng số 0 và có đúng 10 chữ số)
+            if (!sdt.matches("^0\\d{9}$")) {
+                JOptionPane.showMessageDialog(d, "Số điện thoại không hợp lệ!\nVui lòng nhập đúng 10 chữ số (VD: 0912345678).", "Lỗi định dạng", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
             if(fTen.getText().isEmpty() || fSDT.getText().isEmpty()) {
                 JOptionPane.showMessageDialog(d, "Vui lòng nhập Tên và SĐT!");
                 return;
