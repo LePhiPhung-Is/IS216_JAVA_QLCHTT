@@ -352,21 +352,33 @@ public class NV_BanHang_UI extends JFrame {
                     );
 
                     if (confirm == JOptionPane.YES_OPTION) {
-
                         dispose();
-
-                        JOptionPane.showMessageDialog(
-                                null,
-                                "Đăng xuất thành công!"
-                        );
-
-                        // TODO:
+                        JOptionPane.showMessageDialog(null, "Đăng xuất thành công!");
                         new LoginUI().setVisible(true);
-                        dispose();
                     }
 
                 } else {
+                    // ===== CHIẾN THUẬT REFRESH DỮ LIỆU =====
+                    // Khởi tạo lại (new) Panel mỗi khi click để ép Java chạy lại các lệnh truy vấn CSDL mới nhất
+                    switch (cardName) {
+                        case "product":
+                            content.add(new ProductManagementPanel(), "product");
+                            break;
+                        case "customer":
+                            content.add(new CustomerManagementPanel(), "customer");
+                            break;
+                        case "category":
+                            content.add(new CategoryManagementPanel(), "category");
+                            break;
+                        case "order":
+                            content.add(new QuanLyDonHangPanel(), "order");
+                            break;
+                        case "return":
+                            content.add(new DoiTraPanel(), "return");
+                            break;
+                    }
 
+                    // Sau khi add Panel mới đè lên, lệnh show sẽ lôi nó ra hiển thị ngay lập tức
                     cardLayout.show(content, cardName);
                 }
             }
