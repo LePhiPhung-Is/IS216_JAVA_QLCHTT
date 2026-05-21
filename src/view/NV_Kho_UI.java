@@ -114,15 +114,15 @@ public class NV_Kho_UI extends JFrame {
         sidebar.add(Box.createVerticalGlue());
 
         // ================= CONTENT PANELS =================
+        // ================= CONTENT PANELS =================
         cardLayout = new CardLayout();
         content = new JPanel(cardLayout);
         content.setBackground(MAIN_BG);
 
-        // Thêm các trang chức năng (đã được thiết kế layout cơ bản bên dưới)
-        content.add(new LapPhieuNhapKho(), "nhapkho");
-        content.add(createPhieuNhapKhoPanel(), "nhapkho");
+        // Sử dụng class tách rời của bạn
+        content.add(new LapPhieuNhapKho(), "nhapkho"); 
         content.add(createKiemKeKhoPanel(), "kiemke");
-        content.add(createThongKePanel(), "thongke");
+        content.add(new ThongKeHangTon(), "thongke");
         content.add(createPage("ĐĂNG XUẤT"), "logout");
 
         add(sidebar, BorderLayout.WEST);
