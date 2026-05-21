@@ -131,7 +131,7 @@ public boolean insertKhuyenMai(KhuyenMai km) {
     public KhuyenMai getKhuyenMaiHopLe(String maKM) {
         // Đã sửa lại chữ 'Đang diễn ra' cho khớp với DB và thêm TRIM
         String sql = "SELECT * FROM KHUYENMAI WHERE TRIM(MaKM) = ? " +
-                     "AND TrangThai = 'Đang diễn ra' " +
+                     "AND TrangThai = 'Đang áp dụng' " +
                      "AND SYSDATE BETWEEN NgayBatDau AND NgayKetThuc " +
                      "AND SoLuotDung > 0";
 
