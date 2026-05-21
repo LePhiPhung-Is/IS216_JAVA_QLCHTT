@@ -51,7 +51,8 @@ public class QuanLyDonHangPanel extends JPanel {
     private double tienGiamGia = 0;
     
     // Đã sửa lại thành new Locale để tương thích mọi phiên bản Java
-
+private final NumberFormat currencyVN = 
+    NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
     public QuanLyDonHangPanel() {
         setLayout(new BorderLayout(20, 20));
         setBackground(MAIN_BG);
