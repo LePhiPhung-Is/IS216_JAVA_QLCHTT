@@ -113,7 +113,7 @@ public class LapPhieuNhapKho extends JPanel {
     }
 
     private void loadNCCData() {
-        try (Connection conn = DriverManager.getConnection(DB_URL, USERNAME, DB_PASS);
+        try (Connection conn = src.database.DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT MANCC || ' - ' || TENNCC as NCC FROM NHACUNGCAP")) {
             cbNCC.removeAllItems();
@@ -122,7 +122,7 @@ public class LapPhieuNhapKho extends JPanel {
     }
 
     private void loadProductData() {
-        try (Connection conn = DriverManager.getConnection(DB_URL, USERNAME, DB_PASS);
+        try (Connection conn = src.database.DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT MASP || ' - ' || TENSP as SP FROM SANPHAM")) {
             cbSanPham.removeAllItems();
@@ -162,58 +162,35 @@ public class LapPhieuNhapKho extends JPanel {
     }
 
     private void saveToDatabase() {
-        if (modelDetails.getRowCount() == 0) {
-            JOptionPane.showMessageDialog(this, "Danh sách chờ nhập kho đang trống!");
+        // 1. Kiểm tra danh sách chờ nhập kho trên giao diện
+        if (tableDetails.getRowCount() == 0) {
+            JOptionPane.showMessageDialog(this, "Danh sách chờ nhập kho đang trống!", "Thông báo", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        try (Connection conn = DriverManager.getConnection(DB_URL, USERNAME, DB_PASS)) {
-            conn.setAutoCommit(false);
-            
-            // 1. Lưu Phiếu Nhập
-            String maNCC = cbNCC.getSelectedItem().toString().split(" - ")[0];
-            String sqlPN = "INSERT INTO PHIEUNHAP (MAPN, MANCC, NGAYNHAP, TONGTIEN) VALUES (SEQ_PN.NEXTVAL, ?, CURRENT_DATE, ?)";
-            PreparedStatement psPN = conn.prepareStatement(sqlPN, new String[]{"MAPN"});
-            psPN.setString(1, maNCC);
-            psPN.setDouble(2, Double.parseDouble(txtTongTienPhieu.getText()));
-            psPN.executeUpdate();
+        // 2. Thu thập thông tin từ giao diện
+        // Lấy Mã NCC bằng cách cắt chuỗi từ ComboBox (Ví dụ: "NCC01 - Công ty A" -> "NCC01")
+        String selectedNCC = cbNCC.getSelectedItem().toString();
+        String maNCC = selectedNCC.split(" - ")[0].trim();
+        
+        // Giả lập Mã Nhân Viên đang đăng nhập hệ thống lập phiếu (Chiến có thể thay bằng biến Static từ LoginUI nếu có)
+        String maNV = "NV01"; 
+        
+        String ghiChu = "Nhập kho sản phẩm từ giao diện ứng dụng";
+        double total = Double.parseDouble(txtTongTienPhieu.getText());
 
-            ResultSet rs = psPN.getGeneratedKeys();
-            if (rs.next()) {
-                String maPN = rs.getString(1);
+        // 3. Khởi tạo đối tượng DAO và chuyển giao toàn bộ dữ liệu xuống tầng xử lý dữ liệu
+        src.dao.PhieuNhapDAO phieuNhapDAO = new src.dao.PhieuNhapDAO();
+        
+        // Gọi hàm lưu tích hợp Transaction tự động hóa từ DAO
+        boolean thongQua = phieuNhapDAO.luuPhieuNhap(maNV, maNCC, total, ghiChu, tableDetails);
 
-                // 2. Lưu Chi Tiết & Cập nhật kho (Batch)
-                String sqlCT = "INSERT INTO CHITIETPN (MAPN, MASP, SOLUONG, DONGIA) VALUES (?, ?, ?, ?)";
-                String sqlUpdateStock = "UPDATE SANPHAM SET SOLUONG = SOLUONG + ? WHERE MASP = ?";
-                
-                PreparedStatement psCT = conn.prepareStatement(sqlCT);
-                PreparedStatement psStock = conn.prepareStatement(sqlUpdateStock);
-                
-                for (int i = 0; i < modelDetails.getRowCount(); i++) {
-                    String maSP = modelDetails.getValueAt(i, 0).toString();
-                    int sl = Integer.parseInt(modelDetails.getValueAt(i, 2).toString());
-                    double gia = Double.parseDouble(modelDetails.getValueAt(i, 3).toString());
-
-                    psCT.setString(1, maPN);
-                    psCT.setString(2, maSP);
-                    psCT.setInt(3, sl);
-                    psCT.setDouble(4, gia);
-                    psCT.addBatch();
-
-                    psStock.setInt(1, sl);
-                    psStock.setString(2, maSP);
-                    psStock.addBatch();
-                }
-                psCT.executeBatch();
-                psStock.executeBatch();
-            }
-
-            conn.commit();
-            JOptionPane.showMessageDialog(this, "Đã hoàn tất nhập kho và cập nhật số lượng tồn!");
-            modelDetails.setRowCount(0);
-            txtTongTienPhieu.setText("0");
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Lỗi khi lưu phiếu: " + e.getMessage());
+        // 4. Nếu tầng DAO phản hồi thành công, tiến hành làm sạch giao diện (Reset UI)
+        if (thongQua) {
+            modelDetails.setRowCount(0); // Xóa trắng danh sách JTable
+            txtTongTienPhieu.setText("0"); // Đưa tổng tiền về 0
+            txtSoLuong.setText("");
+            txtDonGia.setText("");
         }
     }
 }

@@ -23,8 +23,8 @@ public class DoiTraPanel extends JPanel {
     private final Color SIDEBAR_BG = new Color(5, 5, 5);
     private final Color ROW_WHITE = Color.WHITE;
 
-    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
-
+     private final NumberFormat currencyVN = 
+    NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
     // ===== COMPONENTS =====
     private DefaultTableModel tableModel;
     private JTable table;
