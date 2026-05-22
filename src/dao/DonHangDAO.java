@@ -9,6 +9,9 @@ import java.util.List;
 
 public class DonHangDAO {
 
+    // ==========================================================
+    // 1. HÀM TẠO ĐƠN HÀNG MUA TRỰC TIẾP TẠI QUẦY (OFFLINE)
+    // ==========================================================
     public boolean taoDonHangTaiQuay(DonHang dh, List<ChiTietDonHang> dsCTDH) {
         Connection con = null;
         PreparedStatement psDH = null;
@@ -18,43 +21,35 @@ public class DonHangDAO {
             con = DatabaseConnection.getConnection();
             con.setAutoCommit(false); 
 
-            // Sử dụng đúng câu lệnh INSERT gốc của bạn
             String sqlDH = "INSERT INTO DONHANG (MADH, MAKH, MANV, MAKM, LOAIDON, NGAYDAT, TRANGTHAI, TONGTIEN, HINHTHUCTHANHTOAN, DIEMTHUONG, DIEMSUDUNG, GHICHU) " +
                            "VALUES (?, ?, ?, ?, 'OFFLINE', SYSDATE, 'Đã hoàn thành', ?, ?, ?, ?, ?)";
             
             psDH = con.prepareStatement(sqlDH);
             
-            // 1. Mã Đơn Hàng
             psDH.setString(1, dh.getMaDH());
             
-            // 2. Xử lý an toàn Mã Khách Hàng (Tránh lỗi Invalid column type khi giá trị null)
             if (dh.getMaKH() == null || dh.getMaKH().trim().isEmpty()) {
                 psDH.setNull(2, java.sql.Types.VARCHAR);
             } else {
                 psDH.setString(2, dh.getMaKH());
             }
             
-            // 3. Mã Nhân Viên
             psDH.setString(3, dh.getMaNV());
             
-            // 4. Xử lý an toàn Mã Khuyến Mãi (Tránh lỗi Invalid column type khi giá trị null)
             if (dh.getMaGiamGia() == null || dh.getMaGiamGia().trim().isEmpty()) {
                 psDH.setNull(4, java.sql.Types.VARCHAR);
             } else {
                 psDH.setString(4, dh.getMaGiamGia());
             }
             
-            // Các giá trị còn lại
             psDH.setDouble(5, dh.getTongTien());
             psDH.setString(6, dh.getHinhThucThanhToan());
             psDH.setInt(7, dh.getDiemThuong());
             psDH.setInt(8, dh.getDiemSuDung());
             psDH.setString(9, dh.getGhiChu());
             
-            // Thực thi thêm Đơn hàng
             psDH.executeUpdate();
 
-            // Thực thi thêm Chi Tiết Đơn Hàng bằng Batch
             String sqlCT = "INSERT INTO CHITIET_DONHANG (MADH, MASP, SOLUONG, DONGIA) VALUES (?, ?, ?, ?)";
             psCT = con.prepareStatement(sqlCT);
             for (ChiTietDonHang ct : dsCTDH) {
@@ -66,21 +61,15 @@ public class DonHangDAO {
             }
             psCT.executeBatch();
             
-            /* LƯU Ý QUAN TRỌNG: 
-               Vì chúng ta dùng INSERT, nếu Database của bạn đã có TRIGGER 
-               ON INSERT trên bảng CHITIETDONHANG thì DB sẽ tự động trừ Tồn Kho. 
-               Bạn không cần gọi Procedure nữa. 
-            */if (dh.getMaKH() != null && !dh.getMaKH().trim().isEmpty()) {
+            if (dh.getMaKH() != null && !dh.getMaKH().trim().isEmpty()) {
                 String sqlUpdateDiem = "UPDATE KHACHHANG SET DiemTichLuy = DiemTichLuy + ? - ? WHERE MaKH = ?";
                 try (PreparedStatement psDiem = con.prepareStatement(sqlUpdateDiem)) {
                     psDiem.setInt(1, dh.getDiemThuong());
                     psDiem.setInt(2, dh.getDiemSuDung());
                     psDiem.setString(3, dh.getMaKH());
                     psDiem.executeUpdate();
-                } catch (Exception exDiem) {
+} catch (Exception exDiem) {
                     System.err.println("Lỗi cập nhật điểm: " + exDiem.getMessage());
-                    // Có thể throw exception nếu muốn rollback cả đơn hàng khi lỗi điểm
-                    // throw exDiem; 
                 }
             }
 
@@ -90,7 +79,107 @@ public class DonHangDAO {
         } catch (Exception e) {
             if (con != null) try { con.rollback(); } catch (Exception ex) { ex.printStackTrace(); }
             e.printStackTrace();
-            System.err.println("LỖI SQL CHI TIẾT: " + e.getMessage());
+            System.err.println("LỖI SQL CHI TIẾT (OFFLINE): " + e.getMessage());
+            return false;
+        } finally {
+            try {
+                if (psDH != null) psDH.close();
+                if (psCT != null) psCT.close();
+                if (con != null) con.close();
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+    }
+
+    // ==========================================================
+    // 2. HÀM TẠO ĐƠN HÀNG ĐẶT QUA APP (ONLINE)
+    // ==========================================================
+    public boolean taoDonHangOnline(DonHang dh, List<ChiTietDonHang> listCTDH) {
+        Connection con = null;
+        PreparedStatement psDH = null;
+        PreparedStatement psCT = null;
+
+        try {
+            con = DatabaseConnection.getConnection();
+            con.setAutoCommit(false); 
+
+            // Cập nhật câu lệnh: Thêm MADC, LOAIDON (ONLINE), PHISHIP
+            String sqlDH = "INSERT INTO DONHANG (MADH, MAKH, MANV, MADC, MAKM, LOAIDON, NGAYDAT, TRANGTHAI, TONGTIEN, PHISHIP, HINHTHUCTHANHTOAN, DIEMTHUONG, DIEMSUDUNG, GHICHU) " +
+                           "VALUES (?, ?, ?, ?, ?, 'ONLINE', SYSDATE, ?, ?, ?, ?, ?, ?, ?)";
+            
+            psDH = con.prepareStatement(sqlDH);
+            
+            // 1. Mã đơn hàng
+            psDH.setString(1, dh.getMaDH());
+            
+            // 2. Mã Khách Hàng
+            if (dh.getMaKH() == null || dh.getMaKH().trim().isEmpty()) {
+                psDH.setNull(2, java.sql.Types.VARCHAR);
+            } else {
+                psDH.setString(2, dh.getMaKH());
+            }
+            
+            // 3. Mã Nhân Viên (Cho phép Null vì khách tự đặt)
+            psDH.setNull(3, java.sql.Types.VARCHAR);
+            
+            // 4. Mã Địa Chỉ Giao Hàng
+            if (dh.getMaDC() == null || dh.getMaDC().trim().isEmpty()) {
+                psDH.setNull(4, java.sql.Types.VARCHAR);
+            } else {
+                psDH.setString(4, dh.getMaDC());
+            }
+            
+            // 5. Mã Khuyến Mãi
+            if (dh.getMaGiamGia() == null || dh.getMaGiamGia().trim().isEmpty()) {
+                psDH.setNull(5, java.sql.Types.VARCHAR);
+            } else {
+                psDH.setString(5, dh.getMaGiamGia());
+            }
+            
+            // 6. Các thông tin còn lại
+            psDH.setString(6, dh.getTrangThai() != null ? dh.getTrangThai() : "Chờ xử lý"); // Khởi tạo tự động là "Chờ xử lý"
+            psDH.setDouble(7, dh.getTongTien());
+            psDH.setDouble(8, dh.getPhiShip());
+psDH.setString(9, dh.getHinhThucThanhToan());
+            psDH.setInt(10, dh.getDiemThuong());
+            psDH.setInt(11, dh.getDiemSuDung());
+            psDH.setString(12, dh.getGhiChu());
+            
+            psDH.executeUpdate();
+
+            // Xử lý Chi tiết đơn hàng
+            String sqlCT = "INSERT INTO CHITIET_DONHANG (MADH, MASP, SOLUONG, DONGIA) VALUES (?, ?, ?, ?)";
+            psCT = con.prepareStatement(sqlCT);
+            for (ChiTietDonHang ct : listCTDH) {
+                psCT.setString(1, ct.getMaDH());
+                psCT.setString(2, ct.getMaSP());
+                psCT.setInt(3, ct.getSoLuong());
+                psCT.setDouble(4, ct.getDonGia());
+                psCT.addBatch();
+            }
+            psCT.executeBatch();
+            
+            // ĐÃ BỎ QUA TRIGGER: DB sẽ tự trừ kho dựa trên lệnh INSERT phía trên
+
+            // Cập nhật điểm cho Khách hàng
+            if (dh.getMaKH() != null && !dh.getMaKH().trim().isEmpty()) {
+                String sqlUpdateDiem = "UPDATE KHACHHANG SET DiemTichLuy = DiemTichLuy + ? - ? WHERE MaKH = ?";
+                try (PreparedStatement psDiem = con.prepareStatement(sqlUpdateDiem)) {
+                    psDiem.setInt(1, dh.getDiemThuong());
+                    psDiem.setInt(2, dh.getDiemSuDung());
+                    psDiem.setString(3, dh.getMaKH());
+                    psDiem.executeUpdate();
+                } catch (Exception exDiem) {
+                    System.err.println("Lỗi cập nhật điểm: " + exDiem.getMessage());
+                }
+            }
+
+            con.commit();
+            return true;
+
+        } catch (Exception e) {
+            if (con != null) try { con.rollback(); } catch (Exception ex) { ex.printStackTrace(); }
+            e.printStackTrace();
+            System.err.println("LỖI SQL CHI TIẾT (ONLINE): " + e.getMessage());
             return false;
         } finally {
             try {

@@ -71,7 +71,8 @@ public class ThongKeHangTon extends JPanel {
 
         String[] columns = {"STT", "Mã Sản Phẩm", "Tên Sản Phẩm", "Số Lượng Tồn Kho"};
         model = new DefaultTableModel(columns, 0) {
-            @Override public boolean isCellEditable(int row, int col) { return false; }
+            @Override 
+            public boolean isCellEditable(int row, int col) { return false; }
         };
         tableKetQua = new JTable(model);
         tableKetQua.setRowHeight(35);
@@ -110,38 +111,48 @@ public class ThongKeHangTon extends JPanel {
         }
     }
 
+    /**
+     * CẬP NHẬT TRUY VẤN VỚI CẤU TRÚC BẢNG TRUNG GIAN N-N
+     */
     private void queryStockNow() {
         model.setRowCount(0);
-        int tong = 0; int stt = 1;
+        int tong = 0; 
+        int stt = 1;
         String selected = (String) cbDanhMuc.getSelectedItem();
-        
-        // SỬA ĐỔI: Sử dụng cấu trúc 1-N mới của Database
-        String sql = "SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ";
-        
-        // Nối thẳng với DANHMUC qua MaDM
+
+        // Sử dụng StringBuilder để linh hoạt nối chuỗi SQL
+        StringBuilder sqlBuilder = new StringBuilder("SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ");
+
+        // Nếu chọn danh mục cụ thể, tiến hành JOIN qua bảng trung gian CHITIET_DANHMUC
         if (selected != null && !selected.equals("Tất cả")) {
-            sql += "JOIN DANHMUC d ON s.MaDM = d.MaDM " +
-                   "WHERE d.TenDM = ? ";
+            sqlBuilder.append("JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP ")
+                      .append("JOIN DANHMUC d ON ctdm.MaDM = d.MaDM ")
+                      .append("WHERE d.TenDM = ? ");
         }
+
+        sqlBuilder.append("ORDER BY s.SoLuongTon DESC");
         
-        sql += "ORDER BY s.SoLuongTon DESC";
+        String sql = sqlBuilder.toString();
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
+            // Gán tham số nếu có lọc theo danh mục
             if (selected != null && !selected.equals("Tất cả")) {
                 pstmt.setString(1, selected);
             }
-            
-            ResultSet rs = pstmt.executeQuery();
-            while (rs.next()) {
-                int sl = rs.getInt("SoLuongTon");
-                tong += sl;
-                model.addRow(new Object[]{stt++, rs.getString("MaSP"), rs.getString("TenSP"), sl});
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    int sl = rs.getInt("SoLuongTon");
+                    tong += sl;
+                    model.addRow(new Object[]{stt++, rs.getString("MaSP"), rs.getString("TenSP"), sl});
+                }
+                lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
             }
-            lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
         } catch (SQLException ex) { 
             ex.printStackTrace(); 
+            JOptionPane.showMessageDialog(this, "Lỗi truy xuất dữ liệu: " + ex.getMessage(), "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -228,9 +239,13 @@ public class ThongKeHangTon extends JPanel {
         if (fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
             try (BufferedWriter bw = new BufferedWriter(new OutputStreamWriter(
                     new FileOutputStream(fc.getSelectedFile().getAbsolutePath() + ".csv"), StandardCharsets.UTF_8))) {
-                bw.write('\ufeff'); bw.write(content);
+                bw.write('\ufeff'); // BOM cho UTF-8 để Excel đọc tiếng Việt không bị lỗi font
+                bw.write(content);
                 JOptionPane.showMessageDialog(this, "Đã lưu báo cáo thành công!");
-            } catch (Exception ex) { ex.printStackTrace(); }
+            } catch (Exception ex) { 
+                ex.printStackTrace(); 
+                JOptionPane.showMessageDialog(this, "Lỗi khi lưu file! Có thể file đang được mở bởi chương trình khác.", "Lỗi Lưu File", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 }

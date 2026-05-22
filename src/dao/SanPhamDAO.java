@@ -162,4 +162,48 @@ public boolean deleteSanPham(String maSP) {
         return false;
     }
 }
+
+// =======================================================
+    // HÀM LẤY SẢN PHẨM ĐỀ XUẤT CHO KHÁCH HÀNG (Hiển thị ngẫu nhiên)
+    // =======================================================
+    public List<SanPham> getSanPhamDeXuat() {
+        List<SanPham> list = new ArrayList<>();
+        
+        // Lấy ngẫu nhiên các sản phẩm còn hàng trong kho (Giới hạn 8 sản phẩm cho đẹp giao diện)
+        String sql = "SELECT * FROM (" +
+                     "    SELECT MASP, MADM, MAUSAC, KICHCO, GIABAN, SOLUONGTON, TRANGTHAI, TENSP, MAKHO, HINHANH " +
+                     "    FROM SANPHAM " +
+                     "    WHERE SOLUONGTON > 0 " +
+                     "    ORDER BY DBMS_RANDOM.VALUE" +
+                     ") WHERE ROWNUM <= 8";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql);
+             ResultSet rs = pst.executeQuery()) {
+
+            while (rs.next()) {
+                String ma = rs.getString("MASP");
+                String maDM = rs.getString("MADM");
+                String mauSac = rs.getString("MAUSAC");
+                String kichCo = rs.getString("KICHCO");
+                double gia = rs.getDouble("GIABAN");
+                int tonKho = rs.getInt("SOLUONGTON");
+                String trangThai = rs.getString("TRANGTHAI");
+                String ten = rs.getString("TENSP");
+                String maKho = rs.getString("MAKHO");
+                
+                String anh = rs.getString("HINHANH");
+                if (anh == null || anh.trim().isEmpty()) {
+                    anh = "no_image.png"; 
+                }
+
+                SanPham sp = new SanPham(ma, maDM, mauSac, kichCo, gia, tonKho, trangThai, ten, maKho, anh);
+                list.add(sp);
+            }
+        } catch (Exception e) {
+            System.out.println("Lỗi DAO: Không thể lấy danh sách sản phẩm đề xuất!");
+            e.printStackTrace();
+        }
+        return list;
+    }
 }
