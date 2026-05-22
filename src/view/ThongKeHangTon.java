@@ -115,46 +115,57 @@ public class ThongKeHangTon extends JPanel {
      * CẬP NHẬT TRUY VẤN VỚI CẤU TRÚC BẢNG TRUNG GIAN N-N
      */
     private void queryStockNow() {
-        model.setRowCount(0);
-        int tong = 0; 
-        int stt = 1;
-        String selected = (String) cbDanhMuc.getSelectedItem();
+    model.setRowCount(0);
+    int tong = 0;
+    int stt = 1;
+    String selected = (String) cbDanhMuc.getSelectedItem();
 
-        // Sử dụng StringBuilder để linh hoạt nối chuỗi SQL
-        StringBuilder sqlBuilder = new StringBuilder("SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ");
+    // BUG FIX 1: Tách rõ 2 câu SQL, tránh nối chuỗi lỗi khoảng trắng
+    final String sqlAll = 
+        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+        "FROM SANPHAM s " +
+        "ORDER BY s.SoLuongTon DESC";
 
-        // Nếu chọn danh mục cụ thể, tiến hành JOIN qua bảng trung gian CHITIET_DANHMUC
-        if (selected != null && !selected.equals("Tất cả")) {
-            sqlBuilder.append("JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP ")
-                      .append("JOIN DANHMUC d ON ctdm.MaDM = d.MaDM ")
-                      .append("WHERE d.TenDM = ? ");
+    final String sqlFiltered =
+        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+        "FROM SANPHAM s " +
+        "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
+        "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
+        "WHERE d.TenDM = ? " +           // <-- khoảng trắng cuối đảm bảo
+        "ORDER BY s.SoLuongTon DESC";
+
+    boolean isFiltered = selected != null && !selected.equals("Tất cả");
+    String sql = isFiltered ? sqlFiltered : sqlAll;
+
+    // BUG FIX 2: Gom Connection + PreparedStatement + ResultSet vào 1 try-with-resources
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement pstmt = conn.prepareStatement(sql);
+         // Truyền tham số TRƯỚC khi executeQuery, rồi mới lấy ResultSet
+    ) {
+        if (isFiltered) {
+            pstmt.setString(1, selected);
         }
 
-        sqlBuilder.append("ORDER BY s.SoLuongTon DESC");
-        
-        String sql = sqlBuilder.toString();
-
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            // Gán tham số nếu có lọc theo danh mục
-            if (selected != null && !selected.equals("Tất cả")) {
-                pstmt.setString(1, selected);
+        try (ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                int sl = rs.getInt("SoLuongTon");
+                tong += sl;
+                model.addRow(new Object[]{
+                    stt++,
+                    rs.getString("MaSP"),
+                    rs.getString("TenSP"),
+                    sl
+                });
             }
-
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    int sl = rs.getInt("SoLuongTon");
-                    tong += sl;
-                    model.addRow(new Object[]{stt++, rs.getString("MaSP"), rs.getString("TenSP"), sl});
-                }
-                lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
-            }
-        } catch (SQLException ex) { 
-            ex.printStackTrace(); 
-            JOptionPane.showMessageDialog(this, "Lỗi truy xuất dữ liệu: " + ex.getMessage(), "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
         }
+
+        lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
+
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Lỗi cập nhật dữ liệu: " + ex.getMessage());
     }
+}
 
     private void moCuaSoXemTruoc() {
         JDialog dialog = new JDialog((Frame) null, "Xem trước báo cáo tồn kho", true);
