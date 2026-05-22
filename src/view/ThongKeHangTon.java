@@ -111,54 +111,57 @@
         }
 
     private void queryStockNow() {
-        model.setRowCount(0);
-        int tong = 0; int stt = 1;
-        String selected = (String) cbDanhMuc.getSelectedItem();
-        
-        // SỬA ĐỔI: Sử dụng cấu trúc 1-N mới của Database
-        String sql = "SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ";
-        
-        // Nối thẳng với DANHMUC qua MaDM
-        if (selected != null && !selected.equals("Tất cả")) {
-            sql += "JOIN DANHMUC d ON s.MaDM = d.MaDM " +
-                   "WHERE d.TenDM = ? ";
+    model.setRowCount(0);
+    int tong = 0;
+    int stt = 1;
+    String selected = (String) cbDanhMuc.getSelectedItem();
+
+    // BUG FIX 1: Tách rõ 2 câu SQL, tránh nối chuỗi lỗi khoảng trắng
+    final String sqlAll = 
+        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+        "FROM SANPHAM s " +
+        "ORDER BY s.SoLuongTon DESC";
+
+    final String sqlFiltered =
+        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+        "FROM SANPHAM s " +
+        "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
+        "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
+        "WHERE d.TenDM = ? " +           // <-- khoảng trắng cuối đảm bảo
+        "ORDER BY s.SoLuongTon DESC";
+
+    boolean isFiltered = selected != null && !selected.equals("Tất cả");
+    String sql = isFiltered ? sqlFiltered : sqlAll;
+
+    // BUG FIX 2: Gom Connection + PreparedStatement + ResultSet vào 1 try-with-resources
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement pstmt = conn.prepareStatement(sql);
+         // Truyền tham số TRƯỚC khi executeQuery, rồi mới lấy ResultSet
+    ) {
+        if (isFiltered) {
+            pstmt.setString(1, selected);
         }
-        
-        sql += "ORDER BY s.SoLuongTon DESC";
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            // SỬA ĐỔI LỚN: Xây dựng câu lệnh SQL phù hợp với mô hình N-N
-            String sql = "SELECT s.MaSP, s.TenSP, s.SoLuongTon FROM SANPHAM s ";
-            
-            // Nếu chọn danh mục cụ thể, tiến hành JOIN qua bảng trung gian
-            if (selected != null && !selected.equals("Tất cả")) {
-                sql += "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
-                    "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
-                    "WHERE d.TenDM = ? ";
-            }
-            
-            sql += "ORDER BY s.SoLuongTon DESC";
-
-            try (Connection conn = DatabaseConnection.getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                
-                if (selected != null && !selected.equals("Tất cả")) {
-                    pstmt.setString(1, selected);
-                }
-                
-                ResultSet rs = pstmt.executeQuery();
-                while (rs.next()) {
-                    int sl = rs.getInt("SoLuongTon");
-                    tong += sl;
-                    model.addRow(new Object[]{stt++, rs.getString("MaSP"), rs.getString("TenSP"), sl});
-                }
-                lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
-            } catch (SQLException ex) { 
-                ex.printStackTrace(); 
+        try (ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                int sl = rs.getInt("SoLuongTon");
+                tong += sl;
+                model.addRow(new Object[]{
+                    stt++,
+                    rs.getString("MaSP"),
+                    rs.getString("TenSP"),
+                    sl
+                });
             }
         }
+
+        lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
+
+    } catch (SQLException ex) {
+        ex.printStackTrace();
+        JOptionPane.showMessageDialog(this, "Lỗi cập nhật dữ liệu: " + ex.getMessage());
+    }
+}
 
         private void moCuaSoXemTruoc() {
             JDialog dialog = new JDialog((Frame) null, "Xem trước báo cáo tồn kho", true);
