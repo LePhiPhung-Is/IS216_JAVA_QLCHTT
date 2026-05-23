@@ -37,11 +37,11 @@ public class DeXuatPanel extends JPanel {
         JPanel pnlHeader = new JPanel(new BorderLayout());
         pnlHeader.setBackground(MAIN_BG);
 
-        JLabel lblTitle = new JLabel("✨ SẢN PHẨM CAO CẤP DÀNH CHO BẠN ✨", SwingConstants.CENTER);
+        JLabel lblTitle = new JLabel("SẢN PHẨM CAO CẤP DÀNH CHO BẠN", SwingConstants.CENTER);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitle.setForeground(new Color(5, 5, 5));
         
-        JButton btnReset = new JButton("🔄 Làm mới");
+        JButton btnReset = new JButton("Làm mới");
         btnReset.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnReset.setBackground(BRAND_GOLD);
         btnReset.setForeground(Color.BLACK);
@@ -134,7 +134,7 @@ public class DeXuatPanel extends JPanel {
         card.add(pnlInfo, BorderLayout.CENTER);
 
         // NÚT THÊM VÀO GIỎ HÀNG
-        JButton btnAddCart = new JButton("🛒 THÊM VÀO GIỎ");
+        JButton btnAddCart = new JButton("THÊM VÀO GIỎ");
         btnAddCart.setBackground(BRAND_GOLD);
         btnAddCart.setForeground(Color.BLACK);
         btnAddCart.setFont(new Font("Segoe UI", Font.BOLD, 12));
