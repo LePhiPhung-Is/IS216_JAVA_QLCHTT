@@ -48,7 +48,7 @@ public class CategoryManagementPanel extends JPanel {
     private DefaultTableModel detailTableModel;
     private JLabel            detailTitleLabel;
     private JLabel            detailCountLabel;
-    private static final String[] DETAIL_COLS       = {"Mã SP", "Tên sản phẩm", "Giá bán", "Trạng thái", "Thao tác"};
+    private static final String[] DETAIL_COLS       = {"Mã SP", "Tên sản phẩm", "Giá bán", "Hiển thị", "Thao tác"};
     private static final int      DETAIL_COL_TOGGLE = 3;
     private static final int      DETAIL_COL_DELETE = 4;
 
@@ -182,13 +182,13 @@ public class CategoryManagementPanel extends JPanel {
     private void refreshCatTable() {
         catTableModel.setRowCount(0);
         for (DanhMuc dm : danhSachDM) {
-            String trangThai = "Hết bán".equalsIgnoreCase(dm.getTenDM()) ? "Hết bán" : "Trạng thái";
+            String trangThai = "AN".equalsIgnoreCase(dm.getTenDM()) ? "Đang ẩn" : "Hiển thị";
             // TODO: dùng field trangThai thực nếu model DanhMuc có thêm field đó
             catTableModel.addRow(new Object[]{
                 dm.getMaDM(),
                 dm.getTenDM(),
                 dm.getDanhSachSanPham().size() + " SP",
-                "Trạng thái",
+                "Hiển thị",
                 ""
             });
         }
@@ -679,7 +679,7 @@ public class CategoryManagementPanel extends JPanel {
         detailTableModel.setRowCount(0);
         if (dangXemDM == null) return;
         for (SanPham sp : dangXemDM.getDanhSachSanPham()) {
-            boolean hienThi = !"AN".equalsIgnoreCase(sp.getTrangThai());
+            boolean hienThi = !"Hết bán".equalsIgnoreCase(sp.getTrangThai());
             detailTableModel.addRow(new Object[]{
                 sp.getMaSP(),
                 sp.getTenSP(),
