@@ -1,7 +1,7 @@
 package src.view;
 
 import javax.swing.*;
-
+import src.dao.KhachHangDAO;
 import src.dao.TaiKhoanDAO;
 import src.model.TaiKhoan;
 
@@ -117,22 +117,20 @@ public class LoginUI extends JFrame {
 
         // Sự kiện cho nút Thoát
         btnExit.addActionListener(e -> {
-            // Tắt hiệu ứng fade out (tùy chọn) trước khi thoát, hoặc thoát luôn
             System.exit(0);
         });
 
         // ==========================================
-// ===== Link =====
+        // ===== Link =====
         JLabel lblRegister = new JLabel("Đăng ký");
         lblRegister.setForeground(Color.CYAN);
         lblRegister.setBounds(40, 265, 80, 20);
-
-        //lblRegister.setCursor(new Cursor(Cursor.HAND_CURSOR)); 
+        lblRegister.setCursor(new Cursor(Cursor.HAND_CURSOR)); 
         
-        // Bắt sự kiện khi click chuột vào chữ "Đăng ký"
         lblRegister.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
+                // Đảm bảo class DangKyUI tồn tại
                 new DangKyUI().setVisible(true);
                 LoginUI.this.dispose(); 
             }
@@ -143,12 +141,14 @@ public class LoginUI extends JFrame {
         JLabel lblForgot = new JLabel("Quên mật khẩu?");
         lblForgot.setForeground(Color.CYAN);
         lblForgot.setBounds(180, 265, 150, 20);
+        lblForgot.setCursor(new Cursor(Cursor.HAND_CURSOR));
         panel.add(lblForgot);
 
-        lblForgot.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                new QuenMatKhauUI().setVisible(true); // Mở trang Quên mật khẩu
-                LoginUI.this.dispose();               // Đóng trang Đăng nhập
+        lblForgot.addMouseListener(new MouseAdapter() {
+            public void mouseClicked(MouseEvent evt) {
+                // Đảm bảo class QuenMatKhauUI tồn tại
+                new QuenMatKhauUI().setVisible(true); 
+                LoginUI.this.dispose();               
             }
         });
 
@@ -166,61 +166,73 @@ public class LoginUI extends JFrame {
         slogan.setBounds(100, height - 100, 800, 30);
         background.add(slogan);
 
-        // ===== Login giả =====
-        // ===== Login giả =====
-// ===== Login với Database =====
-// ===== Login với Database =====
-btnLogin.addActionListener(e -> {
-    String user = txtUser.getText();
-    String pass = new String(txtPass.getPassword());
+        // ==========================================
+        // ===== Login với Database =====
+        // ==========================================
+        btnLogin.addActionListener(e -> {
+            String user = txtUser.getText();
+            String pass = new String(txtPass.getPassword());
 
-    if (user.trim().isEmpty() || pass.trim().isEmpty()) {
-        JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ Username và Password!");
-        return;
-    }
+            if (user.trim().isEmpty() || pass.trim().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ Username và Password!");
+                return;
+            }
 
-    // Khởi tạo DAO và kiểm tra đăng nhập
-    TaiKhoanDAO dao = new TaiKhoanDAO();
-    TaiKhoan tk = dao.checkLogin(user, pass);
+            // Khởi tạo DAO và kiểm tra đăng nhập
+            TaiKhoanDAO dao = new TaiKhoanDAO();
+            TaiKhoan tk = dao.checkLogin(user, pass);
 
-    if (tk != null) {
-        // Kiểm tra trạng thái tài khoản (0 = Khóa, 1 = Hoạt động)
-        if (tk.getTrangThai() == 0) {
-            JOptionPane.showMessageDialog(this, "Tài khoản của bạn đã bị khóa!");
-            return;
-        }
+            if (tk != null) {
+                // Kiểm tra trạng thái tài khoản (0 = Khóa, 1 = Hoạt động)
+                if (tk.getTrangThai() == 0) {
+                    JOptionPane.showMessageDialog(this, "Tài khoản của bạn đã bị khóa!");
+                    return;
+                }
 
-        JOptionPane.showMessageDialog(this, "Đăng nhập thành công!");
+                JOptionPane.showMessageDialog(this, "Đăng nhập thành công!");
 
-        // Lấy quyền từ DB và ép kiểu về CHỮ IN HOA để so sánh an toàn nhất
-        String quyen = tk.getQuyen().trim().toUpperCase();
-        
-        // Phân luồng giao diện dựa vào 4 mã quyền
-        switch (quyen) {
-            case "QL":
-                new QuanLyUI().setVisible(true);
-                break;
-            case "NVBH":
-                new NV_BanHang_UI().setVisible(true);
-                break;
-            case "NVKHO":
-                new NV_Kho_UI().setVisible(true);
-                break;
-            case "KH":
-                new KhachHang_UI().setVisible(true);
-                break;
-            default:
-                JOptionPane.showMessageDialog(this, "Lỗi phân quyền. Mã quyền không xác định: " + quyen);
-                return; // Dừng lại, không đóng form Login nếu quyền sai
-        }
-        
-        // Đóng form login hiện tại
-        this.dispose();
-        
-    } else {
-        JOptionPane.showMessageDialog(this, "Sai tài khoản hoặc mật khẩu!");
-    }
-});
+                // Lấy quyền từ DB và ép kiểu về CHỮ IN HOA để so sánh an toàn nhất
+                String quyen = tk.getQuyen().trim().toUpperCase();
+                
+                // Phân luồng giao diện dựa vào 4 mã quyền
+                switch (quyen) {
+                    case "QL":
+                        new QuanLyUI().setVisible(true);
+                        this.dispose();
+                        break;
+                    case "NVBH":
+                        new NV_BanHang_UI().setVisible(true);
+                        this.dispose();
+                        break;
+                    case "NVKHO":
+                        new NV_Kho_UI().setVisible(true);
+                        this.dispose();
+                        break;
+                    case "KH":
+                        // XỬ LÝ TRUYỀN DỮ LIỆU SANG KHACHHANG_UI
+                        KhachHangDAO khDAO = new KhachHangDAO();
+                        String[] thongTinKH = khDAO.getThongTinKhachHangByUsername(user);
+                        
+                        if (thongTinKH != null && thongTinKH[0] != null) {
+                            String maKH = thongTinKH[0];
+                            String tenKH = thongTinKH[1];
+                            
+                            // Gọi constructor có tham số của KhachHang_UI
+                            new KhachHang_UI(maKH, tenKH).setVisible(true);
+                            this.dispose();
+                        } else {
+                            JOptionPane.showMessageDialog(this, "Lỗi: Không tìm thấy hồ sơ khách hàng cho tài khoản này!", "Lỗi Dữ Liệu", JOptionPane.ERROR_MESSAGE);
+                        }
+                        break;
+                    default:
+                        JOptionPane.showMessageDialog(this, "Lỗi phân quyền. Mã quyền không xác định: " + quyen);
+                        break;
+                }
+                
+            } else {
+                JOptionPane.showMessageDialog(this, "Sai tài khoản hoặc mật khẩu!");
+            }
+        });
 
         // ===== Fade-in effect =====
         Timer timer = new Timer(20, e -> {
@@ -234,4 +246,3 @@ btnLogin.addActionListener(e -> {
         timer.start();
     }
 }
-    

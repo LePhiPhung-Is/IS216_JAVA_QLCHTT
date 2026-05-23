@@ -6,7 +6,16 @@ public class TaiKhoan {
     private String quyen;
     private int trangThai;
     private String email; // Thêm trường Email
+    // Thêm biến vào class TaiKhoan
+    private String maKH;
+    private String tenKH;
 
+    // Thêm các hàm Getter/Setter xuống cuối class
+    public String getMaKH() { return maKH; }
+    public void setMaKH(String maKH) { this.maKH = maKH; }
+    
+    public String getTenKH() { return tenKH; }
+    public void setTenKH(String tenKH) { this.tenKH = tenKH; }
     public TaiKhoan() {}
 
     public TaiKhoan(String tenDangNhap, String matKhau, String quyen, int trangThai, String email) {
@@ -31,4 +40,5 @@ public class TaiKhoan {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    
 }
