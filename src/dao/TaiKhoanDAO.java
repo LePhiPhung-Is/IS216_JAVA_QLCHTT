@@ -80,4 +80,35 @@ private String cleanErrorMessage(String rawMessage) {
             return false;
         }
     }
+    // 4. Hàm Kiểm tra Đăng nhập
+    public TaiKhoan checkLogin(String username, String password) {
+        TaiKhoan tk = null;
+        String sql = "SELECT * FROM TAIKHOAN WHERE TenDangNhap = ? AND MatKhau = ?";
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+             
+            ps.setString(1, username);
+            
+            // 🔑 Băm mật khẩu người dùng nhập để so khớp với DB
+            String hashedPassword = PasswordUtil.hashSHA256(password);
+            ps.setString(2, hashedPassword);
+            System.out.println("Username gửi xuống: [" + username + "]");
+           System.out.println("Mật khẩu sau khi băm: [" + hashedPassword + "]");
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    tk = new TaiKhoan();
+                    tk.setTenDangNhap(rs.getString("TenDangNhap"));
+                    tk.setMatKhau(rs.getString("MatKhau"));
+                    tk.setQuyen(rs.getString("Quyen"));
+                    tk.setTrangThai(rs.getInt("TrangThai"));
+                    tk.setEmail(rs.getString("Email"));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("Lỗi khi kiểm tra đăng nhập: " + e.getMessage());
+        }
+        return tk;
+    }
 }

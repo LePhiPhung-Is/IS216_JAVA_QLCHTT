@@ -1,6 +1,10 @@
 package src.view;
 
 import javax.swing.*;
+
+import src.dao.TaiKhoanDAO;
+import src.model.TaiKhoan;
+
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -164,31 +168,57 @@ public class LoginUI extends JFrame {
 
         // ===== Login giả =====
         // ===== Login giả =====
+// ===== Login với Database =====
+// ===== Login với Database =====
 btnLogin.addActionListener(e -> {
     String user = txtUser.getText();
     String pass = new String(txtPass.getPassword());
 
-    if (user.equals("admin") && pass.equals("123")) {
-        // Có thể giữ lại hoặc bỏ dòng thông báo này tùy ý bạn
-        JOptionPane.showMessageDialog(this, "Đăng nhập thành công!"); 
+    if (user.trim().isEmpty() || pass.trim().isEmpty()) {
+        JOptionPane.showMessageDialog(this, "Vui lòng nhập đầy đủ Username và Password!");
+        return;
+    }
+
+    // Khởi tạo DAO và kiểm tra đăng nhập
+    TaiKhoanDAO dao = new TaiKhoanDAO();
+    TaiKhoan tk = dao.checkLogin(user, pass);
+
+    if (tk != null) {
+        // Kiểm tra trạng thái tài khoản (0 = Khóa, 1 = Hoạt động)
+        if (tk.getTrangThai() == 0) {
+            JOptionPane.showMessageDialog(this, "Tài khoản của bạn đã bị khóa!");
+            return;
+        }
+
+        JOptionPane.showMessageDialog(this, "Đăng nhập thành công!");
+
+        // Lấy quyền từ DB và ép kiểu về CHỮ IN HOA để so sánh an toàn nhất
+        String quyen = tk.getQuyen().trim().toUpperCase();
         
-        // Mở trang AdminUI
-        new QuanLyUI().setVisible(true); 
+        // Phân luồng giao diện dựa vào 4 mã quyền
+        switch (quyen) {
+            case "QL":
+                new QuanLyUI().setVisible(true);
+                break;
+            case "NVBH":
+                new NV_BanHang_UI().setVisible(true);
+                break;
+            case "NVKHO":
+                new NV_Kho_UI().setVisible(true);
+                break;
+            case "KH":
+                new KhachHang_UI().setVisible(true);
+                break;
+            default:
+                JOptionPane.showMessageDialog(this, "Lỗi phân quyền. Mã quyền không xác định: " + quyen);
+                return; // Dừng lại, không đóng form Login nếu quyền sai
+        }
         
-        // Đóng trang LoginUI hiện tại
-        this.dispose(); 
-    } else if (user.equals("kho") && pass.equals("123")) {
-                JOptionPane.showMessageDialog(this, "Đăng nhập thành công với quyền Nhân viên Kho!");
-                new NV_Kho_UI().setVisible(true); // Mở giao diện Nhân viên Kho
-                this.dispose();
-    } 
-    // Trong sự kiện btnLogin.addActionListener:
-else if (user.equals("nvbanhang") && pass.equals("123")) {
-    JOptionPane.showMessageDialog(this, "Đăng nhập thành công!");
-    new NV_BanHang_UI().setVisible(true);
-    this.dispose();
-}else {
-        JOptionPane.showMessageDialog(this, "Sai tài khoản!");
+        // Đóng form login hiện tại
+        this.dispose();
+        
+    } else {
+        JOptionPane.showMessageDialog(this, "Sai tài khoản hoặc mật khẩu!");
     }
 });
 
