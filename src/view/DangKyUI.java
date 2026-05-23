@@ -125,7 +125,7 @@ public class DangKyUI extends JFrame {
                 return;
             }
 
-            TaiKhoan tk = new TaiKhoan(user, pass, "Khách hàng", 1, email);
+            TaiKhoan tk = new TaiKhoan(user, pass, "KH", 1, email);
             TaiKhoanDAO dao = new TaiKhoanDAO();
             
             if (dao.dangKy(tk)) {
