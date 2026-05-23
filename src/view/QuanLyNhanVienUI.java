@@ -380,14 +380,7 @@ public class QuanLyNhanVienUI extends JPanel {
                         "Thành công", JOptionPane.INFORMATION_MESSAGE);
                 dialog.dispose();
                 loadDataFromDatabase();
-            } else {
-                // DAO đã log lỗi chi tiết ra console
-                // Hiện thông báo thân thiện cho người dùng tùy loại thao tác
-                String msg = isEdit
-                        ? "Cập nhật thất bại! Số điện thoại có thể đã tồn tại."
-                        : "Thêm nhân viên thất bại! Số điện thoại có thể đã tồn tại.";
-                JOptionPane.showMessageDialog(dialog, msg, "Lỗi", JOptionPane.ERROR_MESSAGE);
-            }
+            } 
         });
 
         btnRow.add(cancelBtn);
