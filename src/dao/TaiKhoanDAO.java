@@ -10,69 +10,127 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public class TaiKhoanDAO {
-    // 1. Cập nhật hàm Đăng ký có lưu Email
-public boolean dangKy(TaiKhoan tk) {
-    String sql = "{call SP_DANGKY_TAIKHOAN(?, ?, ?, ?)}";
-    
-    try (Connection conn = DatabaseConnection.getConnection();
-         CallableStatement cstmt = conn.prepareCall(sql)) {
-        
-        cstmt.setString(1, tk.getTenDangNhap());
-        
-        // 🔑 BĂM MẬT KHẨU TẠI ĐÂY TRƯỚC KHI GỬI
-        String hashedPassword = PasswordUtil.hashSHA256(tk.getMatKhau());
-        cstmt.setString(2, hashedPassword);
-        
-        cstmt.setString(3, tk.getQuyen()); 
-        cstmt.setString(4, tk.getEmail());
-        
-        cstmt.execute();
-        return true; 
-    } catch (SQLException e) {
-        String errorMsg = cleanErrorMessage(e.getMessage());
-        javax.swing.JOptionPane.showMessageDialog(null, errorMsg, "Lỗi Đăng Ký", javax.swing.JOptionPane.ERROR_MESSAGE);
-        return false;
-    }
-}
 
-
-/**
- * Hàm lọc bỏ các ký tự rác của hệ thống Oracle (ORA-2005X) 
- * Chỉ giữ lại chuỗi thông báo thuần túy để hiển thị lên UI cho người dùng đọc
- */
-private String cleanErrorMessage(String rawMessage) {
-    if (rawMessage == null) return "Kết nối cơ sở dữ liệu thất bại!";
-    if (rawMessage.contains("ORA-")) {
-        String[] parts = rawMessage.split("\n")[0].split(":", 3);
-        if (parts.length >= 3) {
-            return parts[2].trim();
+    // ========================================================
+    // 1. ĐĂNG KÝ FULL BẰNG TRANSACTION (Xử lý an toàn 2 bảng)
+    // ========================================================
+    public boolean dangKyFull(String username, String rawPassword, String tenKH, String sdt, String email) {
+        String sqlTaiKhoan = "INSERT INTO TAIKHOAN (TenDangNhap, MatKhau, Quyen, TrangThai, Email) VALUES (?, ?, 'KH', 1, ?)";
+        String sqlKhachHang = "INSERT INTO KHACHHANG (MaKH, TenKH, SDT, Email, TenDangNhap, DiemTichLuy) VALUES (?, ?, ?, ?, ?, 0)";
+        
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            
+            // Chặn đứng lỗi sập màn hình do đứt kết nối Database
+            if (conn == null) {
+                javax.swing.JOptionPane.showMessageDialog(null, "Kết nối Database thất bại. Vui lòng bật Oracle DB!", "Lỗi Kết Nối", javax.swing.JOptionPane.ERROR_MESSAGE);
+                return false;
+            }
+            
+            // TẮT AUTO COMMIT ĐỂ KÍCH HOẠT TRANSACTION
+            conn.setAutoCommit(false); 
+            
+            // Bước A: Tạo tài khoản đăng nhập trước
+            try (PreparedStatement psTK = conn.prepareStatement(sqlTaiKhoan)) {
+                psTK.setString(1, username);
+                psTK.setString(2, PasswordUtil.hashSHA256(rawPassword)); // Băm bảo mật SHA-256
+                psTK.setString(3, email);
+                psTK.executeUpdate();
+            }
+            
+            // Bước B: Tự động sinh mã khách hàng bằng thời gian và ghi vào bảng KHACHHANG
+            String maKH = "KH" + System.currentTimeMillis();
+            try (PreparedStatement psKH = conn.prepareStatement(sqlKhachHang)) {
+                psKH.setString(1, maKH);
+                psKH.setString(2, tenKH);
+                psKH.setString(3, sdt);
+                psKH.setString(4, email);
+                psKH.setString(5, username);
+                psKH.executeUpdate();
+            }
+            
+            // KHÔNG CÓ LỖI -> CHỐT DỮ LIỆU LÊN Ổ CỨNG DB
+            conn.commit(); 
+            return true;
+            
+        } catch (SQLException e) {
+            // CÓ LỖI XẢY RA -> HỦY BỎ TOÀN BỘ (ROLLBACK) TRÁNH RÁC DATABASE
+            if (conn != null) {
+                try { conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
+            }
+            
+            String errorMsg = cleanErrorMessage(e.getMessage());
+            if (errorMsg.contains("UNIQUE") || errorMsg.contains("PRIMARY")) {
+                errorMsg = "Tên đăng nhập, Email hoặc Số điện thoại này đã tồn tại trong hệ thống!";
+            }
+            javax.swing.JOptionPane.showMessageDialog(null, errorMsg, "Lỗi Đăng Ký", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return false;
+            
+        } finally {
+            // TRẢ LẠI TRẠNG THÁI VÀ ĐÓNG KẾT NỐI
+            if (conn != null) {
+                try { conn.setAutoCommit(true); conn.close(); } catch (SQLException e) { e.printStackTrace(); }
+            }
         }
     }
-    return rawMessage;
-}
-    // 2. HÀM MỚI: Kiểm tra Username và Email có khớp nhau không
+
+    // Đăng ký qua Stored Procedure cũ của bạn
+    public boolean dangKy(TaiKhoan tk) {
+        String sql = "{call SP_DANGKY_TAIKHOAN(?, ?, ?, ?)}";
+        try (Connection conn = DatabaseConnection.getConnection();
+             CallableStatement cstmt = conn.prepareCall(sql)) {
+            
+            cstmt.setString(1, tk.getTenDangNhap());
+            String hashedPassword = PasswordUtil.hashSHA256(tk.getMatKhau());
+            cstmt.setString(2, hashedPassword);
+            cstmt.setString(3, tk.getQuyen()); 
+            cstmt.setString(4, tk.getEmail());
+            
+            cstmt.execute();
+            return true; 
+        } catch (SQLException e) {
+            String errorMsg = cleanErrorMessage(e.getMessage());
+            javax.swing.JOptionPane.showMessageDialog(null, errorMsg, "Lỗi Đăng Ký", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    // Làm sạch thông báo lỗi hệ thống Oracle
+    private String cleanErrorMessage(String rawMessage) {
+        if (rawMessage == null) return "Kết nối cơ sở dữ liệu thất bại!";
+        if (rawMessage.contains("ORA-")) {
+            String[] parts = rawMessage.split("\n")[0].split(":", 3);
+            if (parts.length >= 3) {
+                return parts[2].trim();
+            }
+        }
+        return rawMessage;
+    }
+
+    // Kiểm tra trùng khớp tài khoản và email khi quên mật khẩu
     public boolean kiemTraEmailTaiKhoan(String username, String email) {
-        String sql = "SELECT * FROM TAIKHOAN WHERE TENDANGNHAP = ? AND EMAIL = ?";
+        String sql = "SELECT 1 FROM TAIKHOAN WHERE TENDANGNHAP = ? AND EMAIL = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
              
             ps.setString(1, username);
             ps.setString(2, email);
-            ResultSet rs = ps.executeQuery();
-            return rs.next(); // Có dữ liệu -> Khớp
-            
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next(); 
+            }
         } catch (Exception e) {
             e.printStackTrace();
             return false;
         }
     }
 
-    // 3. Hàm đổi mật khẩu giữ nguyên
+    // Đặt lại mật khẩu mới
     public boolean datLaiMatKhau(String username, String newPassword) {
         String sql = "UPDATE TAIKHOAN SET MATKHAU = ? WHERE TENDANGNHAP = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, newPassword);
+            ps.setString(1, PasswordUtil.hashSHA256(newPassword)); 
             ps.setString(2, username);
             return ps.executeUpdate() > 0;
         } catch (Exception e) {
@@ -80,21 +138,25 @@ private String cleanErrorMessage(String rawMessage) {
             return false;
         }
     }
-    // 4. Hàm Kiểm tra Đăng nhập
+
+    // ========================================================
+    // 2. HÀM KIỂM TRA ĐĂNG NHẬP (LỆNH JOIN HOÀN CHỈNH)
+    // ========================================================
     public TaiKhoan checkLogin(String username, String password) {
         TaiKhoan tk = null;
-        String sql = "SELECT * FROM TAIKHOAN WHERE TenDangNhap = ? AND MatKhau = ?";
+        String sql = "SELECT tk.TenDangNhap, tk.MatKhau, tk.Quyen, tk.TrangThai, tk.Email, " +
+                     "kh.MaKH, kh.TenKH " +
+                     "FROM TAIKHOAN tk " +
+                     "LEFT JOIN KHACHHANG kh ON tk.TenDangNhap = kh.TenDangNhap " +
+                     "WHERE tk.TenDangNhap = ? AND tk.MatKhau = ?";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
              
             ps.setString(1, username);
-            
-            // 🔑 Băm mật khẩu người dùng nhập để so khớp với DB
             String hashedPassword = PasswordUtil.hashSHA256(password);
             ps.setString(2, hashedPassword);
-            System.out.println("Username gửi xuống: [" + username + "]");
-           System.out.println("Mật khẩu sau khi băm: [" + hashedPassword + "]");
+            
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     tk = new TaiKhoan();
@@ -103,11 +165,14 @@ private String cleanErrorMessage(String rawMessage) {
                     tk.setQuyen(rs.getString("Quyen"));
                     tk.setTrangThai(rs.getInt("TrangThai"));
                     tk.setEmail(rs.getString("Email"));
+                    
+                    // GÁN SANG BIẾN TẠI TAIKHOAN ĐỂ FORM CHÍNH ĐỌC ĐƯỢC
+                    tk.setMaKH(rs.getString("MaKH")); 
+                    tk.setTenKH(rs.getString("TenKH"));
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
-            System.out.println("Lỗi khi kiểm tra đăng nhập: " + e.getMessage());
         }
         return tk;
     }

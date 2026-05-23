@@ -134,4 +134,24 @@ public boolean themKhachHangMoi(KhachHang kh) throws Exception {
         return true; // Trả về true nếu Oracle chạy mượt mà không vấp phải error nào
     }
 }
+    public String[] getThongTinKhachHangByUsername(String tenDangNhap) {
+    // Mảng chứa 2 phần tử: [0] là MaKH, [1] là TenKH
+    String[] thongTin = new String[2]; 
+    String sql = "SELECT MaKH, TenKH FROM KHACHHANG WHERE TenDangNhap = ?";
+    
+    try (Connection conn = src.database.DatabaseConnection.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql)) {
+         
+        ps.setString(1, tenDangNhap);
+        ResultSet rs = ps.executeQuery();
+        
+        if (rs.next()) {
+            thongTin[0] = rs.getString("MaKH");
+            thongTin[1] = rs.getString("TenKH");
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+    return thongTin;
+}
 }
