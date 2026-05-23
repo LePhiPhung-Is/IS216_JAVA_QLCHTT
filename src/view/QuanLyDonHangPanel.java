@@ -56,8 +56,7 @@ public class QuanLyDonHangPanel extends JPanel {
     private int diemThuong = 0;
     
     // Khởi tạo tương thích với mọi phiên bản Java (thay thế Locale.of)
-    private final NumberFormat currencyVN =
-    NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
+    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
 
     public QuanLyDonHangPanel() {
         setLayout(new BorderLayout(20, 20));
@@ -256,11 +255,32 @@ public class QuanLyDonHangPanel extends JPanel {
             if(tonKhoMoi == 0) spinnerModel.setValue(0);
         });
 
-        if (sp.getSoLuongTon() <= 0) {
+        // ==============================================================
+        // BẢO VỆ CHUỖI VÀ ÉP TRIM() ĐỂ LOẠI BỎ KHOẢNG TRẮNG CỦA ORACLE
+        // ==============================================================
+        String trangThai = sp.getTrangThai() != null ? sp.getTrangThai().trim() : "";
+        
+        boolean isNgungBan = trangThai.equalsIgnoreCase("Hết bán") || 
+                             trangThai.equalsIgnoreCase("Ngừng bán") || 
+                             trangThai.equalsIgnoreCase("AN");
+
+        if (isNgungBan) {
+            // 1. Nếu sản phẩm đã bị ngừng bán/hết bán
+            btnAdd.setEnabled(false);
+            btnAdd.setText("Ngừng bán");
+            btnAdd.setBackground(Color.GRAY);
+            spnSoLuong.setEnabled(false); // Khóa luôn ô chọn số lượng
+            lblTen.setText(lblTen.getText() + " [NGỪNG BÁN]"); // Cảnh báo đỏ lên tên SP
+            lblTen.setForeground(Color.RED);
+            
+        } else if (sp.getSoLuongTon() <= 0) {
+            // 2. Nếu sản phẩm vẫn đang bán nhưng lỡ hết hàng trong kho
             btnAdd.setEnabled(false);
             btnAdd.setText("Hết hàng");
             btnAdd.setBackground(Color.GRAY);
+            spnSoLuong.setEnabled(false);
         }
+        // ==============================================================
 
         pnlAction.add(spnSoLuong);
         pnlAction.add(btnAdd);
@@ -468,32 +488,100 @@ public class QuanLyDonHangPanel extends JPanel {
         }
     }
     // Bảo vệ bằng khối try-catch tránh crash ngầm từ luồng CSDL Khuyến mãi
+    // 1. VIẾT LẠI HÀM ÁP DỤNG KHUYẾN MÃI
     private void apDungKhuyenMai() {
         String maKM = txtKhuyenMai.getText().trim();
-        if(maKM.isEmpty()) { khuyenMaiDangApDung = null; capNhatTongTien(); return; }
+        if(maKM.isEmpty()) { 
+            khuyenMaiDangApDung = null; 
+            tienGiamGiaKM = 0;
+            capNhatTongTien(); 
+            return; 
+        }
+
+        // Tính tổng tiền giỏ hàng trước khi đẩy xuống DB kiểm tra
+        double tongTienHienTai = 0;
+        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
+            tongTienHienTai += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
+        }
+
+        if (tongTienHienTai == 0) {
+            JOptionPane.showMessageDialog(this, "Giỏ hàng trống! Vui lòng chọn sản phẩm trước.", "Lưu ý", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
 
         try {
-            KhuyenMai km = new KhuyenMaiDAO().getKhuyenMaiHopLe(maKM);
-            if (km != null) {
-                if (tongTien < km.getGiaTriToiThieu()) {
-                    JOptionPane.showMessageDialog(this, "Đơn hàng chưa đạt giá trị tối thiểu " + currencyVN.format(km.getGiaTriToiThieu()) + " để áp dụng mã này!");
-                    khuyenMaiDangApDung = null;
-                    txtKhuyenMai.setText("");
-                } else {
-                    khuyenMaiDangApDung = km;
-                    JOptionPane.showMessageDialog(this, "Đã lưu mã: " + km.getTenKM());
-                }
+            KhuyenMaiDAO dao = new KhuyenMaiDAO();
+            // Đẩy xuống Oracle gọi Procedure xử lý
+            Object[] ketQua = dao.apDungKhuyenMaiPROC(maKM, tongTienHienTai);
+            String thongBao = (String) ketQua[0];
+            double tienDuocGiam = (Double) ketQua[1];
+
+            if ("SUCCESS".equals(thongBao)) {
+                // Thành công: Tạo một object KhuyenMai ảo để lưu vết
+                khuyenMaiDangApDung = new KhuyenMai();
+                khuyenMaiDangApDung.setMaKM(maKM);
+                tienGiamGiaKM = tienDuocGiam; 
+                JOptionPane.showMessageDialog(this, "Áp dụng thành công! Được giảm: " + currencyVN.format(tienDuocGiam));
             } else {
+                // Thất bại (hết hạn, không đủ điều kiện...)
                 khuyenMaiDangApDung = null;
-                JOptionPane.showMessageDialog(this, "Mã không hợp lệ hoặc đã hết lượt dùng!");
+                tienGiamGiaKM = 0;
+                txtKhuyenMai.setText("");
+                JOptionPane.showMessageDialog(this, thongBao, "Từ chối áp dụng", JOptionPane.ERROR_MESSAGE);
             }
-            capNhatTongTien();
+            capNhatTongTien(); // Cập nhật lại giao diện
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Không thể kết nối dữ liệu khuyến mãi: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL khi tính Khuyến mãi: " + e.getMessage(), "Lỗi Hệ Thống", JOptionPane.ERROR_MESSAGE);
         }
     }
 
+    // 2. SỬA LẠI HÀM CẬP NHẬT TỔNG TIỀN
+    private void capNhatTongTien() {
+        tongTien = 0; 
+        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
+            tongTien += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
+        }
+
+        // Nếu giỏ hàng thay đổi (nhân viên tăng giảm số lượng SP), tự động gọi lại Procedure để cập nhật tiền giảm!
+        if (khuyenMaiDangApDung != null && tongTien > 0) {
+            try {
+                KhuyenMaiDAO dao = new KhuyenMaiDAO();
+                Object[] ketQua = dao.apDungKhuyenMaiPROC(khuyenMaiDangApDung.getMaKM(), tongTien);
+                String thongBao = (String) ketQua[0];
+                
+                if ("SUCCESS".equals(thongBao)) {
+                    tienGiamGiaKM = (Double) ketQua[1]; // Lấy mức giảm giá mới nhất
+                } else {
+                    // Xóa mã KM nếu tổng tiền bị tụt xuống dưới mức tối thiểu
+                    khuyenMaiDangApDung = null;
+                    tienGiamGiaKM = 0;
+                    txtKhuyenMai.setText("");
+                    JOptionPane.showMessageDialog(this, "Do giỏ hàng thay đổi nên mã KM bị gỡ: " + thongBao, "Gỡ mã Khuyến Mãi", JOptionPane.WARNING_MESSAGE);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        } else {
+            tienGiamGiaKM = 0;
+        }
+        
+        tienGiamTuDiem = diemSuDungHopLe * 10;
+        
+        double tongGiamGiaCacLoai = tienGiamGiaKM + tienGiamTuDiem;
+        double thanhToan = Math.max(0, tongTien - tongGiamGiaCacLoai);
+        
+        if (currentMaKH != null) {
+            diemThuong = (int) (thanhToan / 1000);
+        } else {
+            diemThuong = 0; 
+        }
+
+        lblTongTien.setText("Tổng tiền: " + currencyVN.format(tongTien));
+        lblGiamGia.setText("Giảm giá: -" + currencyVN.format(tongGiamGiaCacLoai));
+        lblThanhTien.setText("THANH TOÁN: " + currencyVN.format(thanhToan));
+        lblDiemThuong.setText("Điểm cộng sau HĐ: +" + diemThuong);
+    }
     private void apDungDiemTichLuy() {
         if (currentMaKH == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng tìm Khách hàng trước khi sử dụng điểm!");
@@ -533,42 +621,7 @@ public class QuanLyDonHangPanel extends JPanel {
         }
     }
 
-    private void capNhatTongTien() {
-        tongTien = 0; 
-        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
-            tongTien += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
-        }
-
-        tienGiamGiaKM = 0;
-        if (khuyenMaiDangApDung != null) {
-            if (tongTien >= khuyenMaiDangApDung.getGiaTriToiThieu()) {
-                tienGiamGiaKM = tongTien * (khuyenMaiDangApDung.getPhanTramGiam() / 100.0);
-                if(khuyenMaiDangApDung.getGiamToiDa() > 0 && tienGiamGiaKM > khuyenMaiDangApDung.getGiamToiDa()) {
-                    tienGiamGiaKM = khuyenMaiDangApDung.getGiamToiDa();
-                }
-            } else {
-                khuyenMaiDangApDung = null;
-                txtKhuyenMai.setText("");
-            }
-        }
-        
-        tienGiamTuDiem = diemSuDungHopLe * 10;
-        
-        double tongGiamGiaCacLoai = tienGiamGiaKM + tienGiamTuDiem;
-        double thanhToan = Math.max(0, tongTien - tongGiamGiaCacLoai);
-        
-        if (currentMaKH != null) {
-            diemThuong = (int) (thanhToan / 1000);
-        } else {
-            diemThuong = 0; 
-        }
-
-        lblTongTien.setText("Tổng tiền: " + currencyVN.format(tongTien));
-        lblGiamGia.setText("Giảm giá: -" + currencyVN.format(tongGiamGiaCacLoai));
-        lblThanhTien.setText("THANH TOÁN: " + currencyVN.format(thanhToan));
-        lblDiemThuong.setText("Điểm cộng sau HĐ: +" + diemThuong);
-    }
-
+    
     private void xuLyThanhToan() {
         if (cartTableModel.getRowCount() == 0) { JOptionPane.showMessageDialog(this, "Giỏ hàng trống!"); return; }
 

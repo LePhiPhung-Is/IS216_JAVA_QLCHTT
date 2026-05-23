@@ -49,7 +49,7 @@ public class DonHangCuaToiPanel extends JPanel {
         // ========================================================
         // TIÊU ĐỀ
         // ========================================================
-        JLabel lblTitle = new JLabel("📜 LỊCH SỬ MUA HÀNG & QUẢN LÝ ĐƠN", SwingConstants.CENTER);
+        JLabel lblTitle = new JLabel("LỊCH SỬ MUA HÀNG & QUẢN LÝ ĐƠN", SwingConstants.CENTER);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitle.setForeground(new Color(5, 5, 5));
         add(lblTitle, BorderLayout.NORTH);
@@ -89,7 +89,7 @@ public class DonHangCuaToiPanel extends JPanel {
         // Panel chứa nút Hủy Đơn
         JPanel pnlActionDH = new JPanel(new FlowLayout(FlowLayout.LEFT));
         pnlActionDH.setBackground(MAIN_BG);
-        btnHuyDon = new JButton("❌ Hủy Đơn Hàng");
+        btnHuyDon = new JButton("Hủy Đơn Hàng");
         btnHuyDon.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnHuyDon.setBackground(new Color(220, 53, 69));
         btnHuyDon.setForeground(Color.WHITE);
@@ -127,7 +127,7 @@ public class DonHangCuaToiPanel extends JPanel {
         // Panel chứa nút Đánh Giá
         JPanel pnlActionCT = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pnlActionCT.setBackground(MAIN_BG);
-        btnDanhGia = new JButton("⭐ Đánh Giá Sản Phẩm");
+        btnDanhGia = new JButton("Đánh Giá Sản Phẩm");
         btnDanhGia.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnDanhGia.setBackground(BRAND_GOLD);
         btnDanhGia.setForeground(Color.BLACK);
@@ -338,7 +338,7 @@ public class DonHangCuaToiPanel extends JPanel {
             src.model.DanhGia dg = new src.model.DanhGia(maDG, maKH, maSP, soSao, noiDung, new java.util.Date());
             
             if (dao.themDanhGia(dg)) {
-                JOptionPane.showMessageDialog(dialog, "🎉 Đã gửi đánh giá thành công! Cám ơn bạn đã đóng góp.");
+                JOptionPane.showMessageDialog(dialog, "Đã gửi đánh giá thành công! Cám ơn bạn đã đóng góp.");
                 dialog.dispose();
             } else {
                 JOptionPane.showMessageDialog(dialog, "Gặp lỗi hệ thống, không thể lưu đánh giá!", "Lỗi", JOptionPane.ERROR_MESSAGE);

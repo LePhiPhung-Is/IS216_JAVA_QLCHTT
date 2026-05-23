@@ -173,14 +173,14 @@ public class ThongKeDoanhThu extends JPanel {
         lblTongTienHienThi.setBorder(new EmptyBorder(10, 0, 0, 0));
         pnlTable.add(lblTongTienHienThi, BorderLayout.SOUTH);
 
-        tabbedPane.addTab("📋 Danh Sách Đơn Hàng", pnlTable);
+        tabbedPane.addTab(" Danh Sách Đơn Hàng", pnlTable);
 
         JPanel pnlCharts = new JPanel(new GridLayout(1, 2, 15, 15));
         pnlBarChart = new ChartPanel(null);
         pnlPieChart = new ChartPanel(null);
         pnlCharts.add(pnlBarChart);
         pnlCharts.add(pnlPieChart);
-        tabbedPane.addTab("📊 Biểu Đồ Thống Kê", pnlCharts);
+        tabbedPane.addTab(" Biểu Đồ Thống Kê", pnlCharts);
 
         add(tabbedPane, BorderLayout.CENTER);
 

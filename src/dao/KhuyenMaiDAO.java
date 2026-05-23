@@ -7,8 +7,11 @@ import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+
+import javax.swing.JOptionPane;
 
 public class KhuyenMaiDAO {
 
@@ -115,18 +118,37 @@ public boolean insertKhuyenMai(KhuyenMai km) {
 
     // 5. Xóa khuyến mãi
     public boolean deleteKhuyenMai(String maKM) {
-    String sql = "{call SP_XOA_KHUYENMAI(?)}";  // ← tên procedure của bạn
-    try (Connection con = DatabaseConnection.getConnection();
-         CallableStatement cs = con.prepareCall(sql)) {
-        cs.setString(1, maKM);
-        cs.execute();
-        return true;
-    } catch (Exception e) {
+    // Sửa câu lệnh: Phải có 2 dấu ?
+    String sql = "{CALL SP_XOA_KHUYENMAI(?, ?)}"; 
+    
+    try (Connection conn = DatabaseConnection.getConnection();
+         CallableStatement cstmt = conn.prepareCall(sql)) {
+        
+        // 1. Truyền mã KM vào dấu ? thứ nhất
+        cstmt.setString(1, maKM);
+        
+        // 2. Đăng ký dấu ? thứ hai là biến nhận kết quả (OUT)
+        cstmt.registerOutParameter(2, java.sql.Types.VARCHAR);
+        
+        // 3. Thực thi
+        cstmt.execute();
+        
+        // 4. Kiểm tra kết quả trả về từ biến OUT
+        String ketQua = cstmt.getString(2);
+        
+        if ("SUCCESS".equals(ketQua)) {
+            return true;
+        } else {
+            // Hiện thông báo lỗi cụ thể từ Oracle (ví dụ: lỗi khóa ngoại)
+            JOptionPane.showMessageDialog(null, ketQua, "Thông báo", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        
+    } catch (SQLException e) {
         e.printStackTrace();
-        throw new RuntimeException(e.getMessage(), e);
+        return false;
     }
 }
-
     // 6. Lấy khuyến mãi hợp lệ
     public KhuyenMai getKhuyenMaiHopLe(String maKM) {
         // Đã sửa lại chữ 'Đang diễn ra' cho khớp với DB và thêm TRIM
@@ -158,5 +180,30 @@ public boolean insertKhuyenMai(KhuyenMai km) {
             e.printStackTrace();
         }
         return null;
+    }
+    // Thêm hàm này vào class KhuyenMaiDAO.java
+    public Object[] apDungKhuyenMaiPROC(String maKM, double tongTien) throws Exception {
+        String sql = "{CALL SP_AP_DUNG_KHUYEN_MAI(?, ?, ?, ?)}";
+        // Giả sử bạn đang dùng DatabaseConnection.getConnection()
+        try (Connection conn = src.database.DatabaseConnection.getConnection();
+             CallableStatement cs = conn.prepareCall(sql)) {
+            
+            // Truyền tham số IN
+            cs.setString(1, maKM);
+            cs.setDouble(2, tongTien);
+            
+            // Đăng ký tham số OUT
+            cs.registerOutParameter(3, java.sql.Types.DOUBLE);
+            cs.registerOutParameter(4, java.sql.Types.NVARCHAR);
+            
+            cs.execute();
+            
+            // Lấy kết quả trả về
+            double tienGiam = cs.getDouble(3);
+            String thongBao = cs.getString(4);
+            
+            // Trả về mảng chứa [Thông báo, Số tiền giảm]
+            return new Object[]{thongBao, tienGiam};
+        }
     }
 }
