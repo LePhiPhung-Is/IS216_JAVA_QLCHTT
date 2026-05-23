@@ -12,8 +12,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class DeXuatPanel extends JPanel {
 
@@ -24,72 +27,178 @@ public class DeXuatPanel extends JPanel {
     private JPanel gridPanel;
     private String currentMaKH;
 
+    // Bộ lọc
+    private JComboBox<String> cmbDanhMuc;
+    private JComboBox<String> cmbSize;
+    private JComboBox<String> cmbMauSac;
+    private JTextField txtTimKiem;
+    
+    // Dữ liệu
+    private List<SanPham> danhSachTatCaSP = new ArrayList<>();
+
     public DeXuatPanel(String maKH) {
         this.currentMaKH = maKH; 
 
-        setLayout(new BorderLayout(0, 20));
+        setLayout(new BorderLayout(0, 15));
         setBackground(MAIN_BG);
-        setBorder(new EmptyBorder(20, 20, 20, 20));
+        setBorder(new EmptyBorder(15, 20, 15, 20));
 
         // ========================================================
-        // HEADER: TIÊU ĐỀ + NÚT LÀM MỚI
+        // KHU VỰC TOP: TIÊU ĐỀ + THANH TÌM KIẾM & BỘ LỌC
         // ========================================================
+        JPanel pnlTop = new JPanel(new BorderLayout(0, 10));
+        pnlTop.setBackground(MAIN_BG);
+
+        // 1. Tiêu đề
         JPanel pnlHeader = new JPanel(new BorderLayout());
         pnlHeader.setBackground(MAIN_BG);
-
-        JLabel lblTitle = new JLabel("SẢN PHẨM CAO CẤP DÀNH CHO BẠN", SwingConstants.CENTER);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        JLabel lblTitle = new JLabel("KHÁM PHÁ TẤT CẢ SẢN PHẨM", SwingConstants.LEFT);
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitle.setForeground(new Color(5, 5, 5));
-        
+        pnlHeader.add(lblTitle, BorderLayout.WEST);
+
+        // 2. Thanh bộ lọc
+        JPanel pnlFilter = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        pnlFilter.setBackground(MAIN_BG);
+
+        txtTimKiem = new JTextField(15);
+        txtTimKiem.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        txtTimKiem.putClientProperty("JTextField.placeholderText", "Tên sản phẩm...");
+
+        cmbDanhMuc = new JComboBox<>(new String[]{"Tất cả danh mục"});
+        cmbSize = new JComboBox<>(new String[]{"Tất cả Size"});
+        cmbMauSac = new JComboBox<>(new String[]{"Tất cả Màu"});
+
+        styleComboBox(cmbDanhMuc);
+        styleComboBox(cmbSize);
+        styleComboBox(cmbMauSac);
+
+        JButton btnLoc = new JButton("Lọc");
+        btnLoc.setBackground(BRAND_GOLD);
+        btnLoc.setForeground(Color.BLACK);
+        btnLoc.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnLoc.setFocusPainted(false);
+        btnLoc.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLoc.addActionListener(e -> thucHienLocSanPham());
+
         JButton btnReset = new JButton("Làm mới");
-        btnReset.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnReset.setBackground(BRAND_GOLD);
-        btnReset.setForeground(Color.BLACK);
-        btnReset.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnReset.setBackground(Color.WHITE);
+        btnReset.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnReset.setFocusPainted(false);
-        // Bắt sự kiện bấm nút Làm mới sẽ gọi lại hàm load data
-        btnReset.addActionListener(e -> loadDeXuatSanPham());
+        btnReset.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnReset.addActionListener(e -> loadTatCaSanPham());
 
-        pnlHeader.add(lblTitle, BorderLayout.CENTER);
-        pnlHeader.add(btnReset, BorderLayout.EAST);
+        pnlFilter.add(new JLabel("Tìm:")); pnlFilter.add(txtTimKiem);
+        pnlFilter.add(cmbDanhMuc);
+        pnlFilter.add(cmbSize);
+        pnlFilter.add(cmbMauSac);
+        pnlFilter.add(btnLoc);
+        pnlFilter.add(btnReset);
 
-        add(pnlHeader, BorderLayout.NORTH);
+        pnlTop.add(pnlHeader, BorderLayout.NORTH);
+        pnlTop.add(pnlFilter, BorderLayout.CENTER);
+        add(pnlTop, BorderLayout.NORTH);
 
         // ========================================================
         // LƯỚI SẢN PHẨM
         // ========================================================
-        gridPanel = new JPanel(new GridLayout(0, 4, 20, 20)); 
+        gridPanel = new JPanel(new GridLayout(0, 4, 15, 15)); 
         gridPanel.setBackground(MAIN_BG);
         
         JScrollPane scrollPane = new JScrollPane(gridPanel);
         scrollPane.setBorder(null);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16); 
+        scrollPane.getViewport().setBackground(MAIN_BG);
         
         add(scrollPane, BorderLayout.CENTER);
 
-        // Load lần đầu tiên khi mở Panel
-        loadDeXuatSanPham();
+        // Load lần đầu tiên
+        loadTatCaSanPham();
     }
 
-    private void loadDeXuatSanPham() {
-        // 1. Dọn sạch các sản phẩm cũ đang hiển thị trên lưới
-        gridPanel.removeAll();
+    // ========================================================
+    // LOGIC DỮ LIỆU & LỌC
+    // ========================================================
 
-        // 2. Kéo danh sách ngẫu nhiên mới từ DB
-        List<SanPham> dsDeXuat = new SanPhamDAO().getSanPhamDeXuat();
+    private void loadTatCaSanPham() {
+        // Ghi chú: Đảm bảo SanPhamDAO của bạn có hàm getAllSanPham(). 
+        // Nếu trước đó dùng getSanPhamDeXuat(), hãy đổi lại thành lấy tất cả.
+        danhSachTatCaSP = new SanPhamDAO().getAllSanPham(); 
+
+        // Khởi tạo lại ComboBox dựa trên dữ liệu thực tế
+        capNhatDuLieuFilter(danhSachTatCaSP);
+
+        // Đặt lại text tìm kiếm
+        txtTimKiem.setText("");
+
+        // Hiển thị toàn bộ lên lưới
+        hienThiLenLuoi(danhSachTatCaSP);
+    }
+
+    private void capNhatDuLieuFilter(List<SanPham> list) {
+        Set<String> sizes = new HashSet<>();
+        Set<String> colors = new HashSet<>();
+        Set<String> categories = new HashSet<>();
+
+        for (SanPham sp : list) {
+            if (sp.getKichCo() != null && !sp.getKichCo().isEmpty()) sizes.add(sp.getKichCo());
+            if (sp.getMauSac() != null && !sp.getMauSac().isEmpty()) colors.add(sp.getMauSac());
+            // Giả định model SanPham có getMaDM() hoặc getTenDM(), bạn điều chỉnh lại tên hàm cho khớp nhé!
+            if (sp.getMaDM() != null && !sp.getMaDM().isEmpty()) categories.add(sp.getMaDM()); 
+        }
+
+        cmbSize.removeAllItems(); cmbSize.addItem("Tất cả Size");
+        for (String s : sizes) cmbSize.addItem(s);
+
+        cmbMauSac.removeAllItems(); cmbMauSac.addItem("Tất cả Màu");
+        for (String c : colors) cmbMauSac.addItem(c);
+
+        cmbDanhMuc.removeAllItems(); cmbDanhMuc.addItem("Tất cả danh mục");
+        for (String dm : categories) cmbDanhMuc.addItem(dm);
+    }
+
+    private void thucHienLocSanPham() {
+        String tuKhoa = txtTimKiem.getText().toLowerCase().trim();
+        String sizeChon = cmbSize.getSelectedItem().toString();
+        String mauChon = cmbMauSac.getSelectedItem().toString();
+        String dmChon = cmbDanhMuc.getSelectedItem().toString();
+
+        List<SanPham> danhSachDaLoc = new ArrayList<>();
+
+        for (SanPham sp : danhSachTatCaSP) {
+            boolean matchTen = tuKhoa.isEmpty() || sp.getTenSP().toLowerCase().contains(tuKhoa);
+            boolean matchSize = sizeChon.equals("Tất cả Size") || sizeChon.equals(sp.getKichCo());
+            boolean matchMau = mauChon.equals("Tất cả Màu") || mauChon.equals(sp.getMauSac());
+            boolean matchDM = dmChon.equals("Tất cả danh mục") || dmChon.equals(sp.getMaDM());
+
+            if (matchTen && matchSize && matchMau && matchDM) {
+                danhSachDaLoc.add(sp);
+            }
+        }
+
+        hienThiLenLuoi(danhSachDaLoc);
+    }
+
+    private void hienThiLenLuoi(List<SanPham> danhSach) {
+        gridPanel.removeAll();
         
-        if (dsDeXuat.isEmpty()) {
-            gridPanel.add(new JLabel("Chưa có sản phẩm nào để đề xuất..."));
+        if (danhSach.isEmpty()) {
+            JLabel lblEmpty = new JLabel("Không tìm thấy sản phẩm nào phù hợp...", SwingConstants.CENTER);
+            lblEmpty.setFont(new Font("Segoe UI", Font.ITALIC, 16));
+            gridPanel.add(lblEmpty);
         } else {
-            for (SanPham sp : dsDeXuat) {
+            for (SanPham sp : danhSach) {
                 gridPanel.add(createProductCard(sp));
             }
         }
 
-        // 3. Ép Java cập nhật và vẽ lại giao diện ngay lập tức
         gridPanel.revalidate();
         gridPanel.repaint();
     }
+
+    // ========================================================
+    // GIAO DIỆN CARD & STYLE
+    // ========================================================
 
     private JPanel createProductCard(SanPham sp) {
         JPanel card = new JPanel(new BorderLayout(0, 10));
@@ -99,14 +208,12 @@ public class DeXuatPanel extends JPanel {
                 new EmptyBorder(10, 10, 10, 10)
         ));
 
-        // Phần Ảnh 
         JLabel lblAnh = new JLabel();
         lblAnh.setHorizontalAlignment(SwingConstants.CENTER);
         lblAnh.setPreferredSize(new Dimension(200, 200));
         lblAnh.setIcon(loadAndResizeImage(sp.getHinhAnh(), 200, 200));
         card.add(lblAnh, BorderLayout.NORTH);
 
-        // Phần Thông tin 
         JPanel pnlInfo = new JPanel(new GridLayout(4, 1, 0, 5));
         pnlInfo.setBackground(Color.WHITE);
         
@@ -133,7 +240,6 @@ public class DeXuatPanel extends JPanel {
         
         card.add(pnlInfo, BorderLayout.CENTER);
 
-        // NÚT THÊM VÀO GIỎ HÀNG
         JButton btnAddCart = new JButton("THÊM VÀO GIỎ");
         btnAddCart.setBackground(BRAND_GOLD);
         btnAddCart.setForeground(Color.BLACK);
@@ -152,6 +258,16 @@ public class DeXuatPanel extends JPanel {
 
         return card;
     }
+
+    private void styleComboBox(JComboBox<String> cmb) {
+        cmb.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cmb.setBackground(Color.WHITE);
+        cmb.setPreferredSize(new Dimension(130, 30));
+    }
+
+    // ========================================================
+    // DATABASE LOGIC THÊM VÀO GIỎ
+    // ========================================================
 
     private void xuLyThemVaoGioHang(SanPham sp) {
         Connection conn = null;
