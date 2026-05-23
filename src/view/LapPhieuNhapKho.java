@@ -16,7 +16,7 @@ public class LapPhieuNhapKho extends JPanel {
     private JTextField txtSoLuong, txtDonGia, txtTongTienPhieu;
     private JTable tableDetails;
     private DefaultTableModel modelDetails;
-    private JButton btnAddToList, btnComplete;
+    private JButton btnAddToList, btnDeleteFromList, btnComplete;
 
     // Màu sắc đồng bộ với UI chung của Chiến
     private final Color BRAND_GOLD = new Color(212, 175, 55);
@@ -95,12 +95,20 @@ public class LapPhieuNhapKho extends JPanel {
         pnlButtons.setBackground(MAIN_BG);
         
         btnAddToList = new JButton("Thêm sản phẩm");
+        
+        // --- NÚT XÓA SẢN PHẨM ---
+        btnDeleteFromList = new JButton("Xóa SP khỏi phiếu");
+        btnDeleteFromList.setBackground(new Color(220, 53, 69)); // Màu đỏ cảnh báo
+        btnDeleteFromList.setForeground(Color.BLACK);
+        btnDeleteFromList.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        
         btnComplete = new JButton("Xác nhận nhập kho");
         btnComplete.setBackground(BRAND_GOLD);
         btnComplete.setForeground(Color.BLACK);
         btnComplete.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
         pnlButtons.add(btnAddToList);
+        pnlButtons.add(btnDeleteFromList); // Thêm nút xóa vào giao diện
         pnlButtons.add(btnComplete);
 
         pnlFooter.add(pnlTotal, BorderLayout.WEST);
@@ -109,6 +117,26 @@ public class LapPhieuNhapKho extends JPanel {
 
         // --- Sự kiện ---
         btnAddToList.addActionListener(e -> addRowToTable());
+        
+        // Sự kiện Xóa SP
+        btnDeleteFromList.addActionListener(e -> {
+            int selectedRow = tableDetails.getSelectedRow();
+            if (selectedRow < 0) {
+                JOptionPane.showMessageDialog(this, "Vui lòng chọn một sản phẩm trong bảng để xóa!", "Thông báo", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+            String tenSP = modelDetails.getValueAt(selectedRow, 1).toString();
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                    "Bạn có chắc chắn muốn bỏ [" + tenSP + "] ra khỏi phiếu nhập kho không?", 
+                    "Xác nhận xóa", JOptionPane.YES_NO_OPTION);
+                    
+            if (confirm == JOptionPane.YES_OPTION) {
+                modelDetails.removeRow(selectedRow); // Xóa dòng khỏi bảng
+                updateTotal(); // Cập nhật lại tổng tiền
+            }
+        });
+        
         btnComplete.addActionListener(e -> saveToDatabase());
     }
 
@@ -143,7 +171,24 @@ public class LapPhieuNhapKho extends JPanel {
             double gia = Double.parseDouble(txtDonGia.getText());
             double thanhTien = sl * gia;
 
-            modelDetails.addRow(new Object[]{maSP, tenSP, sl, gia, thanhTien});
+            // Kiểm tra xem sản phẩm đã có trong bảng chưa, nếu có thì cộng dồn số lượng
+            boolean daTonTai = false;
+            for (int i = 0; i < modelDetails.getRowCount(); i++) {
+                if (modelDetails.getValueAt(i, 0).toString().equals(maSP)) {
+                    int slCu = Integer.parseInt(modelDetails.getValueAt(i, 2).toString());
+                    int slMoi = slCu + sl;
+                    modelDetails.setValueAt(slMoi, i, 2); // Cập nhật số lượng
+                    modelDetails.setValueAt(gia, i, 3); // Cập nhật đơn giá mới nhất
+                    modelDetails.setValueAt(slMoi * gia, i, 4); // Cập nhật thành tiền
+                    daTonTai = true;
+                    break;
+                }
+            }
+
+            if (!daTonTai) {
+                modelDetails.addRow(new Object[]{maSP, tenSP, sl, gia, thanhTien});
+            }
+            
             updateTotal();
             
             txtSoLuong.setText("");
@@ -169,28 +214,26 @@ public class LapPhieuNhapKho extends JPanel {
         }
 
         // 2. Thu thập thông tin từ giao diện
-        // Lấy Mã NCC bằng cách cắt chuỗi từ ComboBox (Ví dụ: "NCC01 - Công ty A" -> "NCC01")
         String selectedNCC = cbNCC.getSelectedItem().toString();
         String maNCC = selectedNCC.split(" - ")[0].trim();
         
-        // Giả lập Mã Nhân Viên đang đăng nhập hệ thống lập phiếu (Chiến có thể thay bằng biến Static từ LoginUI nếu có)
         String maNV = "NV01"; 
         
         String ghiChu = "Nhập kho sản phẩm từ giao diện ứng dụng";
         double total = Double.parseDouble(txtTongTienPhieu.getText());
 
-        // 3. Khởi tạo đối tượng DAO và chuyển giao toàn bộ dữ liệu xuống tầng xử lý dữ liệu
+        // 3. Khởi tạo đối tượng DAO
         src.dao.PhieuNhapDAO phieuNhapDAO = new src.dao.PhieuNhapDAO();
         
-        // Gọi hàm lưu tích hợp Transaction tự động hóa từ DAO
         boolean thongQua = phieuNhapDAO.luuPhieuNhap(maNV, maNCC, total, ghiChu, tableDetails);
 
-        // 4. Nếu tầng DAO phản hồi thành công, tiến hành làm sạch giao diện (Reset UI)
+        // 4. Nếu thành công, Reset UI
         if (thongQua) {
-            modelDetails.setRowCount(0); // Xóa trắng danh sách JTable
-            txtTongTienPhieu.setText("0"); // Đưa tổng tiền về 0
+            modelDetails.setRowCount(0); 
+            txtTongTienPhieu.setText("0"); 
             txtSoLuong.setText("");
             txtDonGia.setText("");
+            JOptionPane.showMessageDialog(this, "Lập phiếu nhập kho thành công!");
         }
     }
 }

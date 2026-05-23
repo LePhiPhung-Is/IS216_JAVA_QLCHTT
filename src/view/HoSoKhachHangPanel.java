@@ -49,7 +49,7 @@ public class HoSoKhachHangPanel extends JPanel {
         setBackground(MAIN_BG);
         setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JLabel lblTitle = new JLabel("👤 QUẢN LÝ HỒ SƠ & ĐỊA CHỈ", SwingConstants.CENTER);
+        JLabel lblTitle = new JLabel("QUẢN LÝ HỒ SƠ & ĐỊA CHỈ", SwingConstants.CENTER);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitle.setForeground(new Color(5, 5, 5));
         add(lblTitle, BorderLayout.NORTH);

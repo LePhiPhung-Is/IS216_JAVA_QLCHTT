@@ -56,8 +56,7 @@ public class QuanLyDonHangPanel extends JPanel {
     private int diemThuong = 0;
     
     // Khởi tạo tương thích với mọi phiên bản Java (thay thế Locale.of)
-    private final NumberFormat currencyVN =
-    NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
+    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
 
     public QuanLyDonHangPanel() {
         setLayout(new BorderLayout(20, 20));
@@ -256,11 +255,32 @@ public class QuanLyDonHangPanel extends JPanel {
             if(tonKhoMoi == 0) spinnerModel.setValue(0);
         });
 
-        if (sp.getSoLuongTon() <= 0) {
+        // ==============================================================
+        // BẢO VỆ CHUỖI VÀ ÉP TRIM() ĐỂ LOẠI BỎ KHOẢNG TRẮNG CỦA ORACLE
+        // ==============================================================
+        String trangThai = sp.getTrangThai() != null ? sp.getTrangThai().trim() : "";
+        
+        boolean isNgungBan = trangThai.equalsIgnoreCase("Hết bán") || 
+                             trangThai.equalsIgnoreCase("Ngừng bán") || 
+                             trangThai.equalsIgnoreCase("AN");
+
+        if (isNgungBan) {
+            // 1. Nếu sản phẩm đã bị ngừng bán/hết bán
+            btnAdd.setEnabled(false);
+            btnAdd.setText("Ngừng bán");
+            btnAdd.setBackground(Color.GRAY);
+            spnSoLuong.setEnabled(false); // Khóa luôn ô chọn số lượng
+            lblTen.setText(lblTen.getText() + " [NGỪNG BÁN]"); // Cảnh báo đỏ lên tên SP
+            lblTen.setForeground(Color.RED);
+            
+        } else if (sp.getSoLuongTon() <= 0) {
+            // 2. Nếu sản phẩm vẫn đang bán nhưng lỡ hết hàng trong kho
             btnAdd.setEnabled(false);
             btnAdd.setText("Hết hàng");
             btnAdd.setBackground(Color.GRAY);
+            spnSoLuong.setEnabled(false);
         }
+        // ==============================================================
 
         pnlAction.add(spnSoLuong);
         pnlAction.add(btnAdd);

@@ -62,7 +62,6 @@ public class CustomerManagementPanel extends JPanel {
             String kw = searchField.getText().toLowerCase();
             List<KhachHang> res = new ArrayList<>();
             for(KhachHang k : customers) {
-                // Đã cập nhật thành getSdt() theo Model mới
                 if(k.getTenKH().toLowerCase().contains(kw) || k.getSdt().contains(kw)) res.add(k);
             }
             refreshTable(res);
@@ -78,10 +77,9 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private JScrollPane buildTablePanel() {
-        // Đã cập nhật lại các Cột theo Model mới
         String[] cols = {"Mã KH", "Tên khách hàng", "Số điện thoại", "Email", "Điểm", "Tên ĐN", "Thao tác"};
         tableModel = new DefaultTableModel(cols, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return c == 6; } // Cột thao tác dời sang vị trí số 6
+            @Override public boolean isCellEditable(int r, int c) { return c == 6; } 
         };
         table = new JTable(tableModel);
         table.setRowHeight(60);
@@ -104,7 +102,6 @@ public class CustomerManagementPanel extends JPanel {
     public void refreshTable(List<KhachHang> data) {
         tableModel.setRowCount(0);
         for (KhachHang k : data) {
-            // Đổ dữ liệu mới vào bảng (thêm Email, DiemTichLuy, TenDangNhap)
             tableModel.addRow(new Object[]{
                 k.getMaKH(), 
                 k.getTenKH(), 
@@ -116,26 +113,14 @@ public class CustomerManagementPanel extends JPanel {
             });
         }
     }
-// Đã có hàm tạo tự động
-    // private String autoMaKH() {
-    //     int max = 0;
-    //     for(KhachHang k : customers) {
-    //         try { 
-    //             String numPart = k.getMaKH().replaceAll("[^0-9]", "");
-    //             max = Math.max(max, Integer.parseInt(numPart)); 
-    //         } catch(Exception e){}
-    //     }
-    //     return String.format("KH%03d", max + 1);
-    // }
 
     private void openDialog(KhachHang target) {
         boolean isEdit = (target != null);
         JDialog d = new JDialog((Frame)null, isEdit ? "SỬA THÔNG TIN" : "THÊM KHÁCH HÀNG", true);
-        d.setSize(450, 450); // Tăng chiều cao để chứa thêm ô nhập liệu
+        d.setSize(450, 450); 
         d.setLayout(new BorderLayout());
         d.setLocationRelativeTo(this);
 
-        // Chuyển sang 6 hàng 2 cột
         JPanel pForm = new JPanel(new GridLayout(6, 2, 10, 20));
         pForm.setBorder(new EmptyBorder(25, 25, 25, 25));
 
@@ -143,14 +128,13 @@ public class CustomerManagementPanel extends JPanel {
         fMa.setEditable(false);
         fMa.setBackground(new Color(235, 235, 235));
         if (!isEdit) {
-        fMa.setForeground(Color.GRAY);
-        fMa.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-    }
+            fMa.setForeground(Color.GRAY);
+            fMa.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+        }
         
         JTextField fTen = new JTextField(isEdit ? target.getTenKH() : "");
         JTextField fSDT = new JTextField(isEdit ? target.getSdt() : "");
         JTextField fEmail = new JTextField(isEdit ? target.getEmail() : "");
-        // Điểm tích lũy là int nên cần bọc lại bằng String, nếu mới thì mặc định là 0
         JTextField fDiem = new JTextField(isEdit ? String.valueOf(target.getDiemTichLuy()) : "0"); 
         JTextField fTenDN = new JTextField(isEdit ? target.getTenDangNhap() : "");
 
@@ -164,9 +148,11 @@ public class CustomerManagementPanel extends JPanel {
         JButton btnSave = new JButton(isEdit ? "CẬP NHẬT" : "THÊM MỚI");
         btnSave.setBackground(BRAND_GOLD);
         btnSave.setPreferredSize(new Dimension(0, 45));
+        
         btnSave.addActionListener(e -> {
             String ten = fTen.getText().trim();
             String sdt = fSDT.getText().trim();
+            String email = fEmail.getText().trim();
 
             // 1. Kiểm tra rỗng
             if(ten.isEmpty() || sdt.isEmpty()) {
@@ -175,17 +161,35 @@ public class CustomerManagementPanel extends JPanel {
             }
             
             // 2. THÊM MỚI: Kiểm tra định dạng số điện thoại bằng Regex
-            // (Bắt buộc bắt đầu bằng số 0 và có đúng 10 chữ số)
             if (!sdt.matches("^0\\d{9}$")) {
                 JOptionPane.showMessageDialog(d, "Số điện thoại không hợp lệ!\nVui lòng nhập đúng 10 chữ số (VD: 0912345678).", "Lỗi định dạng", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            if(fTen.getText().isEmpty() || fSDT.getText().isEmpty()) {
-                JOptionPane.showMessageDialog(d, "Vui lòng nhập Tên và SĐT!");
-                return;
-            }
             
-            // Xử lý riêng lỗi người dùng nhập sai kiểu số ở ô Điểm tích lũy
+            // ===============================================
+            // 3. KIỂM TRA TRÙNG LẶP SĐT VÀ EMAIL TRÊN GIAO DIỆN
+            // ===============================================
+            for (KhachHang k : customers) {
+                // Nếu đang ở chế độ Sửa, phải bỏ qua việc so sánh với chính bản thân khách hàng đó
+                if (isEdit && k.getMaKH().equals(target.getMaKH())) {
+                    continue; 
+                }
+                
+                // Bắt trùng Số điện thoại
+                if (k.getSdt().equals(sdt)) {
+                    JOptionPane.showMessageDialog(d, "Số điện thoại này đã được sử dụng cho khách hàng: " + k.getTenKH(), "Lỗi trùng lặp", JOptionPane.WARNING_MESSAGE);
+                    return; // Chặn lại, không cho chạy xuống code DAO
+                }
+                
+                // Bắt trùng Email (Bỏ qua nếu người dùng để trống Email)
+                if (!email.isEmpty() && email.equalsIgnoreCase(k.getEmail())) {
+                    JOptionPane.showMessageDialog(d, "Email này đã tồn tại trong hệ thống!", "Lỗi trùng lặp", JOptionPane.WARNING_MESSAGE);
+                    return; // Chặn lại
+                }
+            }
+            // ===============================================
+            
+            // 4. Xử lý riêng lỗi người dùng nhập sai kiểu số ở ô Điểm tích lũy
             int diemTichLuy = 0;
             try {
                 diemTichLuy = Integer.parseInt(fDiem.getText().trim());
@@ -194,52 +198,51 @@ public class CustomerManagementPanel extends JPanel {
                 return;
             }
 
-            // Xử lý chuẩn hóa Tên đăng nhập: Nếu để trống thì truyền null để tránh lỗi khóa ngoại trong Database
+            // 5. Xử lý chuẩn hóa Tên đăng nhập: Nếu để trống thì truyền null
             String tenDN = fTenDN.getText().trim();
             if(tenDN.isEmpty()) {
                 tenDN = null; 
             }
-        try {
-           
-            if(isEdit) {
-                
-                target.setTenKH(fTen.getText().trim()); 
-                target.setSdt(fSDT.getText().trim()); 
-                target.setEmail(fEmail.getText().trim());
-                target.setDiemTichLuy(diemTichLuy);
-                target.setTenDangNhap(tenDN);
-                
-                // Kiểm tra kết quả Sửa
-                if(dao.suaKhachHang(target)) {
-                    JOptionPane.showMessageDialog(this, "Cập nhật thông tin khách hàng thành công!");
-                    loadData(); 
-                    d.dispose();
+            
+            try {
+                if(isEdit) {
+                    target.setTenKH(fTen.getText().trim()); 
+                    target.setSdt(fSDT.getText().trim()); 
+                    target.setEmail(fEmail.getText().trim());
+                    target.setDiemTichLuy(diemTichLuy);
+                    target.setTenDangNhap(tenDN);
+                    
+                    // Kiểm tra kết quả Sửa
+                    if(dao.suaKhachHang(target)) {
+                        JOptionPane.showMessageDialog(this, "Cập nhật thông tin khách hàng thành công!");
+                        loadData(); 
+                        d.dispose();
+                    } else {
+                        JOptionPane.showMessageDialog(d, "Cập nhật thất bại! Vui lòng kiểm tra lại dữ liệu.", "Lỗi hệ thống", JOptionPane.ERROR_MESSAGE);
+                    }
                 } else {
-                    JOptionPane.showMessageDialog(d, "Cập nhật thất bại! Vui lòng kiểm tra lại dữ liệu hoặc Console log.", "Lỗi hệ thống", JOptionPane.ERROR_MESSAGE);
+                    KhachHang newK = new KhachHang(
+                        null, 
+                        fTen.getText().trim(), 
+                        fSDT.getText().trim(), 
+                        diemTichLuy, 
+                        fEmail.getText().trim(), 
+                        tenDN
+                    );
+                    
+                    // Kiểm tra kết quả Thêm mới
+                    if(dao.themKhachHang(newK)) {
+                        JOptionPane.showMessageDialog(this, "Thêm khách hàng mới thành công!");
+                        loadData(); 
+                        d.dispose();
+                    }
                 }
-            } else {
-                KhachHang newK = new KhachHang(
-                    null, 
-                    fTen.getText().trim(), 
-                    fSDT.getText().trim(), 
-                    diemTichLuy, 
-                    fEmail.getText().trim(), 
-                    tenDN
-                );
-                
-                // Kiểm tra kết quả Thêm mới
-                if(dao.themKhachHang(newK)) {
-                    JOptionPane.showMessageDialog(this, "Thêm khách hàng mới thành công!");
-                    loadData(); // Tải lại bảng để thấy khách hàng kèm mã mới xuất hiện từ DB
-                    d.dispose();
-                }
+            } catch (Exception ex) {
+                // Hứng trọn vẹn thông báo lỗi từ Tầng DAO ném lên
+                String fullError = ex.getMessage();
+                JOptionPane.showMessageDialog(d, fullError, "Lỗi thực thi Database", JOptionPane.ERROR_MESSAGE);
             }
-        } catch (Exception ex) {
-            // Hứng trọn vẹn thông báo từ raise_application_error (Ví dụ: "Lỗi: Số điện thoại đã tồn tại...")
-            String fullError = ex.getMessage();
-            JOptionPane.showMessageDialog(d, fullError, "Lỗi thực thi Database", JOptionPane.ERROR_MESSAGE);
-        }
-    });
+        });
         
         d.add(pForm, BorderLayout.CENTER);
         d.add(btnSave, BorderLayout.SOUTH);
@@ -264,31 +267,29 @@ public class CustomerManagementPanel extends JPanel {
             JButton btnE = makeSmallBtn("✏", EDIT_BLUE);
             JButton btnD = makeSmallBtn("🗑", DELETE_RED);
             btnE.addActionListener(e -> { fireEditingStopped(); openDialog(customers.get(row)); });
+            
             btnD.addActionListener(e -> {
                 fireEditingStopped();
                 int conf = JOptionPane.showConfirmDialog(null, "Bạn có chắc muốn xóa khách hàng " + customers.get(row).getTenKH() + "?", "Xác nhận xóa", JOptionPane.YES_NO_OPTION);
                 if(conf == JOptionPane.YES_OPTION) { 
                     try {
-                        // Nhận kết quả true/false từ DAO thay vì chạy suông
                         boolean isDeleted = dao.xoaKhachHang(customers.get(row).getMaKH()); 
-                        
                         if (isDeleted) {
                             JOptionPane.showMessageDialog(null, "Đã xóa thành công!");
-                            loadData(); // Cập nhật lại bảng
+                            loadData(); 
                         } 
                     } catch (Exception ex) {
-                        // Bắt lỗi RuntimeException ném ra từ DAO nếu dính khóa ngoại (Đã lập hóa đơn)
                         String thongBaoLoi = ex.getMessage();
                         JOptionPane.showMessageDialog(
-                null, 
-                        thongBaoLoi, 
-                        "Lỗi thực thi Database", 
-                        JOptionPane.ERROR_MESSAGE
-                    );
-                    ex.printStackTrace(); // Vẫn in ra Console của NetBeans/Eclipse để bạn tiện theo dõi khi code
+                            null, 
+                            thongBaoLoi, 
+                            "Lỗi thực thi Database", 
+                            JOptionPane.ERROR_MESSAGE
+                        );
+                        ex.printStackTrace(); 
+                    }
                 }
-            }
-        });
+            });
             p.add(btnE); p.add(btnD);
             return p;
         }

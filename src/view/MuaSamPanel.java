@@ -37,7 +37,7 @@ public class MuaSamPanel extends JPanel {
         // ========================================================
         // TIÊU ĐỀ TRANG GIỎ HÀNG
         // ========================================================
-        JLabel lblTitle = new JLabel("🛒 GIỎ HÀNG CỦA TÔI", SwingConstants.CENTER);
+        JLabel lblTitle = new JLabel("GIỎ HÀNG CỦA TÔI", SwingConstants.CENTER);
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 26));
         lblTitle.setForeground(new Color(5, 5, 5));
         add(lblTitle, BorderLayout.NORTH);
@@ -97,7 +97,7 @@ cartTable.getColumnModel().getColumn(1).setMaxWidth(90);
 
         JPanel pnlHanhDongGio = new JPanel(new FlowLayout(FlowLayout.LEFT));
         pnlHanhDongGio.setBackground(MAIN_BG);
-        JButton btnXoaGio = new JButton("🗑️ Xóa Sản Phẩm Đã Chọn");
+        JButton btnXoaGio = new JButton("Xóa Sản Phẩm Đã Chọn");
         btnXoaGio.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnXoaGio.setForeground(Color.BLACK); 
         btnXoaGio.addActionListener(e -> xuLyXoaKhoiGio());

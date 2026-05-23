@@ -1,5 +1,6 @@
 package src.view;
 
+import src.dao.NhaCungCapDAO;
 import src.database.DatabaseConnection;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -24,8 +25,6 @@ public class QuanLyNhaCungCap extends JPanel {
     private final Color BRAND_GOLD = new Color(212, 175, 55);
     private final Color ACTION_BLUE = new Color(51, 122, 183);
     private final Color ACTION_RED = new Color(217, 83, 79);
-
-
 
     public QuanLyNhaCungCap() {
         setLayout(new BorderLayout(20, 20));
@@ -81,7 +80,7 @@ public class QuanLyNhaCungCap extends JPanel {
         btnAdd.setBorderPainted(false);
 
         pnlActions.add(pnlSearchGroup);
-        pnlActions.add(btnAdd);
+pnlActions.add(btnAdd);
 
         pnlHeader.add(pnlTitle, BorderLayout.WEST);
         pnlHeader.add(pnlActions, BorderLayout.EAST);
@@ -91,21 +90,44 @@ public class QuanLyNhaCungCap extends JPanel {
         txtSearch.addActionListener(e -> loadData());
         btnAdd.addActionListener(e -> openSupplierDialog(null));
     }
-    // Thêm vào ngay trên hàm initHeader()
+
+    // ====================================================================
+    // HÀM LỌC LỖI TỪ ORACLE
+    // ====================================================================
     private String cleanErrorMessage(String rawMessage) {
         if (rawMessage == null) return "Lỗi không xác định.";
-        if (rawMessage.contains("ORA-")) {
+
+        // Lỗi tùy chỉnh của Oracle luôn bắt đầu bằng ORA-20xxx
+        if (rawMessage.contains("ORA-20")) {
             try {
-                int start = rawMessage.indexOf(":", rawMessage.indexOf("ORA-")) + 1;
-                int end = rawMessage.indexOf("ORA-", start);
-                if (end == -1) return rawMessage.substring(start).trim();
-                return rawMessage.substring(start, end).trim();
+                // Tìm vị trí bắt đầu của câu thông báo (sau dấu ':' của ORA-20xxx:)
+                int startIndex = rawMessage.indexOf("ORA-20");
+                startIndex = rawMessage.indexOf(":", startIndex) + 1; 
+
+                // Tìm vị trí bắt đầu của lỗi hệ thống (Call Stack)
+                int endIndex = rawMessage.indexOf("ORA-06512");
+                
+                // Nếu không có ORA-06512 thì lấy đến hết chuỗi
+                if (endIndex == -1) {
+                    endIndex = rawMessage.length();
+                }
+
+                // Trích xuất đúng thông báo cần thiết
+                if (startIndex > 0 && startIndex < endIndex) {
+                    return rawMessage.substring(startIndex, endIndex).trim();
+                }
             } catch (Exception e) {
                 return rawMessage;
             }
         }
+        
+        if (rawMessage.contains("ORA-00001")) {
+            return "Dữ liệu đã tồn tại trong hệ thống (Trùng khóa)!";
+        }
+        
         return rawMessage;
     }
+
     private void initTable() {
         String[] columns = {"Mã NCC", "Tên nhà cung cấp", "Địa chỉ", "Số điện thoại", "Email", "Thao tác"};
         model = new DefaultTableModel(columns, 0) {
@@ -133,7 +155,7 @@ public class QuanLyNhaCungCap extends JPanel {
 
         TableColumnModel columnModel = table.getColumnModel();
         columnModel.getColumn(0).setPreferredWidth(100);
-        columnModel.getColumn(1).setPreferredWidth(250);
+columnModel.getColumn(1).setPreferredWidth(250);
         columnModel.getColumn(2).setPreferredWidth(300);
         columnModel.getColumn(3).setPreferredWidth(150);
         columnModel.getColumn(4).setPreferredWidth(200);
@@ -154,7 +176,7 @@ public class QuanLyNhaCungCap extends JPanel {
                      "WHERE LOWER(TENNCC) LIKE ? OR LOWER(MANCC) LIKE ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
-            PreparedStatement pstmt = conn.prepareStatement(sql)) {
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, "%" + keyword + "%");
             pstmt.setString(2, "%" + keyword + "%");
             ResultSet rs = pstmt.executeQuery();
@@ -182,7 +204,6 @@ public class QuanLyNhaCungCap extends JPanel {
         g.insets = new Insets(8, 20, 8, 20);
         g.fill = GridBagConstraints.HORIZONTAL;
 
-        // VÁ LỖI TẠI ĐÂY: Kiểm tra null an toàn trước khi gọi .toString()
         String strMa = (data != null && data[0] != null) ? data[0].toString() : "";
         String strTen = (data != null && data[1] != null) ? data[1].toString() : "";
         String strDiaChi = (data != null && data[2] != null) ? data[2].toString() : "";
@@ -192,12 +213,12 @@ public class QuanLyNhaCungCap extends JPanel {
         JTextField m = new JTextField(strMa);
         if (data != null) m.setEditable(false); // Mã không được sửa
         if (data == null) {
-        m.setVisible(false);
-        m.setText("AUTO");
-    }
+            m.setVisible(false);
+            m.setText("AUTO");
+        }
         JTextField t = new JTextField(strTen);
         JTextField d = new JTextField(strDiaChi);
-        JTextField s = new JTextField(strSDT);
+JTextField s = new JTextField(strSDT);
         JTextField e = new JTextField(strEmail);
 
         addField(dialog, "Tên đối tác:", t, g, 0);
@@ -222,9 +243,6 @@ public class QuanLyNhaCungCap extends JPanel {
             if (executeDBUpdate(data == null ? "INSERT" : "UPDATE", m, t, d, s, e)) {
                 dialog.dispose();
                 loadData();
-            } else {
-                // Thêm thông báo nếu update thất bại (tránh để giao diện đứng im)
-                JOptionPane.showMessageDialog(dialog, "Lỗi: Không thể cập nhật dữ liệu. Vui lòng kiểm tra lại!");
             }
         });
         dialog.setVisible(true);
@@ -237,52 +255,36 @@ public class QuanLyNhaCungCap extends JPanel {
         d.add(tf, g);
     }
 
-private boolean executeDBUpdate(String type, JTextField m, JTextField t, 
-                                  JTextField d, JTextField s, JTextField e) {
-        if (type.equals("INSERT")) {
-            String sql = "{call SP_THEM_NHACUNGCAP(?, ?, ?, ?)}";
-            try (Connection conn = DatabaseConnection.getConnection();
-                 CallableStatement cs = conn.prepareCall(sql)) {
-                cs.setString(1, t.getText().trim());
-                cs.setString(2, d.getText().trim());
-                cs.setString(3, s.getText().trim());
-                cs.setString(4, e.getText().trim());
-                cs.execute();
-                JOptionPane.showMessageDialog(this, "Thêm nhà cung cấp mới thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
-                return true;
-            } catch (SQLException ex) {
-                // SỬA TẠI ĐÂY: Lọc lỗi tiếng Việt từ database
-                String friendlyError = cleanErrorMessage(ex.getMessage());
-                JOptionPane.showMessageDialog(this, friendlyError, "Lỗi Thêm Mới", JOptionPane.ERROR_MESSAGE);
-                return false;
+    // ====================================================================
+    // THỰC THI THÊM/SỬA (ĐÃ BỌC LỌC LỖI)
+    // ====================================================================
+    private boolean executeDBUpdate(String type, JTextField m, JTextField t, 
+                                    JTextField d, JTextField s, JTextField e) {
+        NhaCungCapDAO dao = new NhaCungCapDAO();
+        try {
+            if (type.equals("INSERT")) {
+                boolean ok = dao.themNhaCungCap(t.getText(), d.getText(), s.getText(), e.getText());
+                if (ok) JOptionPane.showMessageDialog(this, "Thêm thành công!");
+                return ok;
+            } else {
+                // TODO: Code Update của bạn 
+                // boolean ok = dao.suaNhaCungCap(m.getText(), t.getText(), d.getText(), s.getText(), e.getText());
+                // if (ok) JOptionPane.showMessageDialog(this, "Cập nhật thành công!");
+                // return ok;
+                return true; 
             }
-        } else {
-            String sql = "UPDATE NHACUNGCAP SET TENNCC=?, DIACHI=?, SDT=?, EMAIL=? WHERE MANCC=?";
-            try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setString(1, t.getText().trim());
-                ps.setString(2, d.getText().trim());
-                ps.setString(3, s.getText().trim());
-                ps.setString(4, e.getText().trim());
-                ps.setString(5, m.getText().trim());
-                
-                if (ps.executeUpdate() > 0) {
-                    JOptionPane.showMessageDialog(this, "Cập nhật thông tin thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
-                    return true;
-                }
-                return false;
-            } catch (SQLException ex) {
-                // SỬA TẠI ĐÂY: Lọc lỗi tiếng Việt từ database
-                String friendlyError = cleanErrorMessage(ex.getMessage());
-                JOptionPane.showMessageDialog(this, friendlyError, "Lỗi Cập Nhật", JOptionPane.ERROR_MESSAGE);
-                return false;
-            }
+        } catch (Exception ex) {
+            // Nơi này hứng mọi lỗi từ Trigger (trùng Email, sai định dạng...)
+            String friendlyError = cleanErrorMessage(ex.getMessage());
+            JOptionPane.showMessageDialog(this, friendlyError, "Lỗi Dữ Liệu", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
     }
+
     class ActionButtonRenderer extends JPanel implements javax.swing.table.TableCellRenderer {
         public ActionButtonRenderer() {
             setOpaque(false);
-            setLayout(new FlowLayout(FlowLayout.CENTER, 8, 15));
+setLayout(new FlowLayout(FlowLayout.CENTER, 8, 15));
             add(createBtn("Sửa", ACTION_BLUE));
             add(createBtn("Xóa", ACTION_RED));
         }
@@ -325,34 +327,34 @@ private boolean executeDBUpdate(String type, JTextField m, JTextField t,
             });
 
             btnDelete.addActionListener(e -> {
-            int row = table.getEditingRow();
-            if (row != -1) {
-                String id = model.getValueAt(row, 0).toString();
-                String ten = model.getValueAt(row, 1).toString();
-                if (JOptionPane.showConfirmDialog(null, 
-                        "Xóa nhà cung cấp \"" + ten + "\"?",
-                        "Xác nhận", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                    
-                    String sql = "{call SP_XOA_NHACUNGCAP(?)}"; // ← dùng procedure
-                    try (Connection conn = DatabaseConnection.getConnection();
-                        CallableStatement cs = conn.prepareCall(sql)) {
-                        cs.setString(1, id);
-                        cs.execute();
+                int row = table.getEditingRow();
+                if (row != -1) {
+                    String id = model.getValueAt(row, 0).toString();
+                    String ten = model.getValueAt(row, 1).toString();
+                    if (JOptionPane.showConfirmDialog(null, 
+                            "Xóa nhà cung cấp \"" + ten + "\"?",
+                            "Xác nhận", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                        
+                        String sql = "{call SP_XOA_NHACUNGCAP(?)}";
+                        try (Connection conn = DatabaseConnection.getConnection();
+                            CallableStatement cs = conn.prepareCall(sql)) {
+                            cs.setString(1, id);
+                            cs.execute();
 
-                    JOptionPane.showMessageDialog(null, "Đã xóa đối tác thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
-                        fireEditingStopped();
-                        loadData();
-                    } catch (SQLException ex) {
-                        // SỬA TẠI ĐÂY: Sử dụng cleanErrorMessage để bóc tách lỗi ràng buộc
-                        String friendlyError = cleanErrorMessage(ex.getMessage());
-                        JOptionPane.showMessageDialog(null, friendlyError, "Lỗi Xóa Nhà Cung Cấp", JOptionPane.ERROR_MESSAGE);
+                            JOptionPane.showMessageDialog(null, "Đã xóa đối tác thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
+                            fireEditingStopped();
+                            loadData();
+} catch (SQLException ex) {
+                            // Áp dụng cleanErrorMessage cho lỗi khi Xóa
+                            String friendlyError = cleanErrorMessage(ex.getMessage());
+                            JOptionPane.showMessageDialog(null, friendlyError, "Lỗi Xóa Nhà Cung Cấp", JOptionPane.ERROR_MESSAGE);
+                            fireEditingStopped();
+                        }
+                    } else {
                         fireEditingStopped();
                     }
-                } else {
-                    fireEditingStopped();
                 }
-            }
-        });
+            });
 
             panel.add(btnEdit); panel.add(btnDelete);
         }

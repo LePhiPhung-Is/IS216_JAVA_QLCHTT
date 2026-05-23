@@ -532,7 +532,7 @@ public class CategoryManagementPanel extends JPanel {
 
     // Vẽ nút toggle dựa vào trạng thái hiện tại
     private JButton makeToggleButton(boolean hienThi) {
-        String label = hienThi ? "👁  Đang hiện" : "🙈  Đang ẩn";
+        String label = hienThi ? "Đang bán" : "Hết bán";
         Color  bg    = hienThi ? new Color(40, 167, 80) : HIDE_GRAY;
 
         JButton btn = new JButton(label);
@@ -568,13 +568,13 @@ public class CategoryManagementPanel extends JPanel {
 
                 if (dangXemDM != null && curRow < dangXemDM.getDanhSachSanPham().size()) {
                     SanPham sp = dangXemDM.getDanhSachSanPham().get(curRow);
-                    String trangThaiMoi = curValue ? "DANG_BAN" : "AN";
+                    String trangThaiMoi = curValue ? "Đang bán" : "Hết bán";
                     sp.setTrangThai(trangThaiMoi);
                     boolean ok = new DanhMucDAO().capNhatTrangThai(sp.getMaSP(), trangThaiMoi);
                     if (!ok) {
                         // Rollback nếu DB lỗi
                         curValue = !curValue;
-                        sp.setTrangThai(curValue ? "DANG_BAN" : "AN");
+                        sp.setTrangThai(curValue ? "Đang bán" : "Hết bán");
                         applyStyle();
                         JOptionPane.showMessageDialog(CategoryManagementPanel.this,
                             "Cập nhật trạng thái thất bại!",
@@ -605,7 +605,7 @@ public class CategoryManagementPanel extends JPanel {
         public Object getCellEditorValue() { return curValue; }
 
         private void applyStyle() {
-            btn.setText(curValue ? "👁  Đang hiện" : "  Đang ẩn");
+            btn.setText(curValue ? "Đang bán" : "Hết bán");
             btn.setBackground(curValue ? new Color(40, 167, 80) : HIDE_GRAY);
         }
     }
@@ -679,7 +679,7 @@ public class CategoryManagementPanel extends JPanel {
         detailTableModel.setRowCount(0);
         if (dangXemDM == null) return;
         for (SanPham sp : dangXemDM.getDanhSachSanPham()) {
-            boolean hienThi = !"AN".equalsIgnoreCase(sp.getTrangThai());
+            boolean hienThi = !"Hết bán".equalsIgnoreCase(sp.getTrangThai());
             detailTableModel.addRow(new Object[]{
                 sp.getMaSP(),
                 sp.getTenSP(),
