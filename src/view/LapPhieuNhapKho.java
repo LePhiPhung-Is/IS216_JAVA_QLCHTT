@@ -22,10 +22,7 @@ public class LapPhieuNhapKho extends JPanel {
     private final Color BRAND_GOLD = new Color(212, 175, 55);
     private final Color MAIN_BG = new Color(244, 247, 246);
 
-    // Cấu hình Database Oracle UIT
-    private final String DB_URL = "jdbc:oracle:thin:@localhost:1522/xepdb1";
-    private final String USERNAME = "sinhvien02";
-    private final String DB_PASS = "123";
+    
 
     public LapPhieuNhapKho() {
         setLayout(new BorderLayout(20, 20));

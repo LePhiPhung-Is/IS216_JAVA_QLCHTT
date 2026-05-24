@@ -1,8 +1,6 @@
 package src.view;
 
 import src.model.KhachHang;
-import src.view.CustomerManagementPanel.ActionEditor;
-import src.view.CustomerManagementPanel.ActionRenderer;
 import src.dao.KhachHangDAO;
 
 import javax.swing.*;
