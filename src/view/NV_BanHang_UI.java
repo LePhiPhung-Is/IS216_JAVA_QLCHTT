@@ -173,18 +173,19 @@ public class NV_BanHang_UI extends JFrame {
         content = new JPanel(cardLayout);
         content.setBackground(MAIN_BG);
 
-        // ===== CÁC PANEL THỰC TẾ CỦA BẠN =====
-        try {
-            content.add(new ProductManagementPanel(), "product");
-            content.add(new CategoryManagementPanel(), "category");
-            content.add(new DoiTraPanel(), "return");
-            content.add(new QuanLyDonHangPanel(), "order");
-            content.add(new CustomerManagementPanel(), "customer");
-        } catch (Exception e) {
-            // Đảm bảo không bị crash nếu các class Panel chưa được tạo
-            System.out.println("Một số Panel chưa được tạo, đang dùng trang mặc định");
-        }
-
+        // ===== PANEL THẬT =====
+        content.add(new ProductManagementPanel(), "product");
+        content.add(new CategoryManagementPanel(), "category");
+        content.add(new DoiTraPanel(), "return");
+        // ===== PANEL ĐƠN HÀNG =====
+        content.add(new QuanLyDonHangPanel(), "order");
+        // =====================================================
+        // ADD FRAME
+        // =====================================================     
+        content.add(new ThongKeDoanhThu(), "revenue");    
+        content.add(new CustomerManagementPanel(), "customer");
+       
+      
         content.add(createPage("ĐĂNG XUẤT"), "logout");
 
         // =====================================================
@@ -270,26 +271,26 @@ public class NV_BanHang_UI extends JFrame {
 
                 } else {
                     // ===== CHIẾN THUẬT REFRESH DỮ LIỆU =====
-                    try {
-                        switch (cardName) {
-                            case "product":
-                                content.add(new ProductManagementPanel(), "product");
-                                break;
-                            case "customer":
-                                content.add(new CustomerManagementPanel(), "customer");
-                                break;
-                            case "category":
-                                content.add(new CategoryManagementPanel(), "category");
-                                break;
-                            case "order":
-                                content.add(new QuanLyDonHangPanel(), "order");
-                                break;
-                            case "return":
-                                content.add(new DoiTraPanel(), "return");
-                                break;
-                        }
-                    } catch(Exception ex) {
-                        ex.printStackTrace();
+                    // Khởi tạo lại (new) Panel mỗi khi click để ép Java chạy lại các lệnh truy vấn CSDL mới nhất
+                    switch (cardName) {
+                        case "product":
+                            content.add(new ProductManagementPanel(), "product");
+                            break;
+                        case "customer":
+                            content.add(new CustomerManagementPanel(), "customer");
+                            break;
+                        case "category":
+                            content.add(new CategoryManagementPanel(), "category");
+                            break;
+                        case "order":
+                            content.add(new QuanLyDonHangPanel(), "order");
+                            break;
+                        case "revenue":
+                        content.add(new ThongKeDoanhThu(), "revenue");
+                        break;
+                        case "return":
+                            content.add(new DoiTraPanel(), "return");
+                            break;
                     }
 
                     // Sau khi add Panel mới đè lên, lệnh show sẽ lôi nó ra hiển thị ngay lập tức
