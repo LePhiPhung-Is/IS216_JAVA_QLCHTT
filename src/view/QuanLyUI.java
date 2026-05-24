@@ -1,5 +1,7 @@
 package src.view;
 
+import src.model.TaiKhoan; // Nhúng Model TaiKhoan vào
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -18,8 +20,13 @@ public class QuanLyUI extends JFrame {
 
     // ĐƯA KHUNG CONTENT LÊN ĐÂY ĐỂ CÁC HÀM KHÁC GỌI ĐƯỢC
     private JPanel content; 
+    
+    // BIẾN LƯU TRỮ TÀI KHOẢN ĐANG ĐĂNG NHẬP
+    private TaiKhoan currentUser; 
 
-    public QuanLyUI() {
+    // ===== TRUYỀN TÀI KHOẢN VÀO CONSTRUCTOR =====
+    public QuanLyUI(TaiKhoan tk) {
+        this.currentUser = tk; // Nhận dữ liệu từ LoginUI truyền sang
 
         setTitle("Dashboard - Quản Lý Cửa Hàng");
         setSize(1200, 700);
@@ -55,9 +62,13 @@ public class QuanLyUI extends JFrame {
 
         brandPanel.setMaximumSize(new Dimension(280, 100));
 
-        // ================= USER PANEL =================
-        JPanel userPanel = new JPanel();
+        // ================= USER PANEL (TÍCH HỢP DATA + ẢNH) =================
+        // Trích xuất thông tin, nếu null thì để mặc định tránh lỗi
+        String tenHienThi = (currentUser != null && currentUser.getTenNV() != null) ? currentUser.getTenNV() : "Quản lý 1";
+        String chucVuHienThi = (currentUser != null && currentUser.getChucVu() != null) ? currentUser.getChucVu() : "Quản lý";
+        String maNVHienThi = (currentUser != null && currentUser.getMaNV() != null) ? currentUser.getMaNV() : "Chưa có mã";
 
+        JPanel userPanel = new JPanel();
         userPanel.setLayout(new BoxLayout(userPanel, BoxLayout.Y_AXIS));
         userPanel.setBackground(SIDEBAR_BG);
 
@@ -70,43 +81,52 @@ public class QuanLyUI extends JFrame {
                 )
         );
 
-        // ===== Avatar =====
-        JLabel avatar = new JLabel("P", SwingConstants.CENTER); // Đổi thành chữ P (Phi)
-
+        // ===== XỬ LÝ ẢNH AVATAR/LOGO =====
+        JLabel avatar = new JLabel("", SwingConstants.CENTER); // <-- Đã fix lỗi constructor
         avatar.setPreferredSize(new Dimension(80, 80));
         avatar.setMaximumSize(new Dimension(80, 80));
         avatar.setMinimumSize(new Dimension(80, 80));
-
-        avatar.setOpaque(true);
-        avatar.setBackground(BRAND_GOLD);
-        avatar.setForeground(Color.WHITE);
-
-        avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
-
-        avatar.setHorizontalAlignment(SwingConstants.CENTER);
-
-        avatar.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
-
         avatar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        avatar.setBorder(BorderFactory.createLineBorder(BRAND_GOLD, 2));
 
-        JLabel nameLabel = new JLabel("Phùng Lê Phi");
+        try {
+            // ĐIỀN ĐƯỜNG DẪN ẢNH CỦA BẠN VÀO ĐÂY (VD: "src/assets/logo.png")
+            String imagePath = "src/assets/logo.png"; // <-- Thay đổi đường dẫn này
+            
+            ImageIcon originalIcon = new ImageIcon(imagePath);
+            Image img = originalIcon.getImage();
+            
+            // Ép kích thước ảnh vừa chuẩn 80x80 cho đẹp
+            Image scaledImg = img.getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+            avatar.setIcon(new ImageIcon(scaledImg));
+        } catch (Exception e) {
+            System.out.println("Không tìm thấy ảnh Avatar!");
+            avatar.setText("?"); // Nếu lỗi đường dẫn, hiện dấu ?
+            avatar.setForeground(Color.WHITE);
+            avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
+        }
 
+        JLabel nameLabel = new JLabel(tenHienThi);
         nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
         nameLabel.setForeground(Color.WHITE);
-
         nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        nameLabel.setBorder(new EmptyBorder(15, 0, 2, 0));
 
-        nameLabel.setBorder(new EmptyBorder(15, 0, 5, 0));
+        // ===== LABEL MÃ NHÂN VIÊN MỚI THÊM =====
+        JLabel idLabel = new JLabel("Mã NV: " + maNVHienThi);
+        idLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12)); 
+        idLabel.setForeground(BRAND_GOLD); 
+        idLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        idLabel.setBorder(new EmptyBorder(0, 0, 5, 0));
 
-        JLabel roleLabel = new JLabel("Quản lý");
-
+        JLabel roleLabel = new JLabel(chucVuHienThi);
         roleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         roleLabel.setForeground(new Color(160, 160, 160));
-
         roleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         userPanel.add(avatar);
         userPanel.add(nameLabel);
+        userPanel.add(idLabel); // THÊM LABEL MÃ NV VÀO KHUNG
         userPanel.add(roleLabel);
 
         // ================= MENU PANEL =================
@@ -114,7 +134,6 @@ public class QuanLyUI extends JFrame {
 
         menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
         menuPanel.setBackground(SIDEBAR_BG);
-
         menuPanel.setBorder(new EmptyBorder(20, 0, 0, 0));
 
         // ===== Menu (Đã cập nhật theo yêu cầu của bạn) =====
@@ -134,7 +153,6 @@ public class QuanLyUI extends JFrame {
 
         dividerContainer.setBackground(SIDEBAR_BG);
         dividerContainer.setBorder(new EmptyBorder(20, 0, 20, 0));
-
         dividerContainer.add(divider);
 
         menuPanel.add(dividerContainer);
@@ -156,7 +174,7 @@ public class QuanLyUI extends JFrame {
 
                 if (xacNhan == JOptionPane.YES_OPTION) {
                     QuanLyUI.this.dispose(); 
-                    // Mở lại trang đăng nhập
+                    // Mở lại trang đăng nhập (Đảm bảo form Login đã được định nghĩa)
                     new LoginUI().setVisible(true);
                 }
             }
@@ -168,7 +186,6 @@ public class QuanLyUI extends JFrame {
         sidebar.add(brandPanel);
         sidebar.add(userPanel);
         sidebar.add(menuPanel);
-
         sidebar.add(Box.createVerticalGlue());
 
         // ================= KHỞI TẠO KHUNG CONTENT CHÍNH =================
@@ -186,41 +203,39 @@ public class QuanLyUI extends JFrame {
 
     // ================= HÀM CHUYỂN TRANG (SWITCH PANEL) =================
     private void showPanel(String tenMenu) {
-        // Xóa hết nội dung cũ bên phải
         content.removeAll();
-
         JPanel newPanel = null;
 
-        // Dựa vào tên Menu được click để gọi Class Panel tương ứng
-        switch (tenMenu) {
-            case "QUẢN LÝ NHÂN VIÊN":
-                newPanel = new QuanLyNhanVienUI(); 
-                break;
-            case "QUẢN LÝ NHÀ CUNG CẤP":
-                newPanel = new QuanLyNhaCungCap(); 
-                break;
-            case "QUẢN LÝ KHUYẾN MÃI":
-                newPanel = new QuanLyKhuyenMai();
-                break;
-            case "THỐNG KÊ DOANH THU":
-                newPanel = new ThongKeDoanhThu(); 
-                break;
-            case "THỐNG KÊ HÀNG TỒN":
-                newPanel = new ThongKeHangTon(); 
-                break;
+        try {
+            switch (tenMenu) {
+                case "QUẢN LÝ NHÂN VIÊN":
+                    newPanel = new QuanLyNhanVienUI(); 
+                    break;
+                case "QUẢN LÝ NHÀ CUNG CẤP":
+                    newPanel = new QuanLyNhaCungCap(); 
+                    break;
+                case "QUẢN LÝ KHUYẾN MÃI":
+                    newPanel = new QuanLyKhuyenMai();
+                    break;
+                case "THỐNG KÊ DOANH THU":
+                    newPanel = new ThongKeDoanhThu(); 
+                    break;
+                case "THỐNG KÊ HÀNG TỒN":
+                    newPanel = new ThongKeHangTon(); 
+                    break;
+            }
+        } catch (Exception ex) {
+            System.out.println("Tính năng chưa được hoàn thiện hoặc panel chưa tạo.");
         }
 
-        // Nếu Panel được tìm thấy, thêm nó vào khung giữa
         if (newPanel != null) {
             content.add(newPanel, BorderLayout.CENTER);
         } else if (!tenMenu.equals("ĐĂNG XUẤT")) {
-            // Nếu chưa code xong class Panel đó thì báo lỗi nhẹ
             JLabel lblBaoLoi = new JLabel("Tính năng " + tenMenu + " đang được phát triển...", SwingConstants.CENTER);
             lblBaoLoi.setFont(new Font("Segoe UI", Font.BOLD, 20));
             content.add(lblBaoLoi, BorderLayout.CENTER);
         }
 
-        // Làm mới (Refresh) lại khung nhìn
         content.revalidate();
         content.repaint();
     }
@@ -235,7 +250,6 @@ public class QuanLyUI extends JFrame {
 
     // ================= MENU ITEM =================
     private JPanel createMenuItem(String text) {
-
         JPanel panel = new JPanel(new BorderLayout());
 
         panel.setBackground(SIDEBAR_BG);
@@ -249,10 +263,7 @@ public class QuanLyUI extends JFrame {
 
         panel.add(label, BorderLayout.CENTER);
 
-        // ===== SỰ KIỆN CHUỘT (Click & Hover) =====
         panel.addMouseListener(new MouseAdapter() {
-            
-            // XỬ LÝ CLICK ĐỂ CHUYỂN TRANG
             @Override
             public void mouseClicked(MouseEvent e) {
                 showPanel(text);
@@ -262,11 +273,7 @@ public class QuanLyUI extends JFrame {
             public void mouseEntered(MouseEvent e) {
                 panel.setBackground(HOVER_BG);
                 label.setForeground(BRAND_GOLD);
-                panel.setBorder(
-                        BorderFactory.createMatteBorder(
-                                0, 4, 0, 0, BRAND_GOLD
-                        )
-                );
+                panel.setBorder(BorderFactory.createMatteBorder(0, 4, 0, 0, BRAND_GOLD));
                 setCursor(new Cursor(Cursor.HAND_CURSOR));
             }
 
@@ -281,17 +288,5 @@ public class QuanLyUI extends JFrame {
 
         return panel;
     }
-
-    // ================= MAIN (Dùng để test giao diện nhanh) =================
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            new QuanLyUI().setVisible(true);
-        });
-    }
+ 
 }
