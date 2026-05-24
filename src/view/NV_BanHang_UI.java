@@ -142,6 +142,14 @@ public class NV_BanHang_UI extends JFrame {
         menuPanel.add(createMenuItem("QUẢN LÝ ĐƠN HÀNG", "order"));
         menuPanel.add(createMenuItem("XỬ LÝ ĐỔI TRẢ", "return"));
 
+        // -----------------------------------------------------
+        // THÊM CHỨC NĂNG THỐNG KÊ DOANH THU VÀO ĐÂY
+        // -----------------------------------------------------
+        menuPanel.add(createMenuItem(
+                "THỐNG KÊ DOANH THU",
+                "statistics"
+        ));
+
         // =====================================================
         // DIVIDER
         // =====================================================
@@ -177,13 +185,13 @@ public class NV_BanHang_UI extends JFrame {
         content.add(new ProductManagementPanel(), "product");
         content.add(new CategoryManagementPanel(), "category");
         content.add(new DoiTraPanel(), "return");
-        // ===== PANEL ĐƠN HÀNG =====
         content.add(new QuanLyDonHangPanel(), "order");
-        // =====================================================
-        // ADD FRAME
-        // =====================================================     
-        content.add(new ThongKeDoanhThu(), "revenue");    
         content.add(new CustomerManagementPanel(), "customer");
+        
+        // -----------------------------------------------------
+        // KHAI BÁO PANEL THỐNG KÊ MỚI VÀO CARD LAYOUT
+        // -----------------------------------------------------
+        content.add(new TKDT_NVBH(), "statistics");
        
       
         content.add(createPage("ĐĂNG XUẤT"), "logout");
@@ -271,7 +279,6 @@ public class NV_BanHang_UI extends JFrame {
 
                 } else {
                     // ===== CHIẾN THUẬT REFRESH DỮ LIỆU =====
-                    // Khởi tạo lại (new) Panel mỗi khi click để ép Java chạy lại các lệnh truy vấn CSDL mới nhất
                     switch (cardName) {
                         case "product":
                             content.add(new ProductManagementPanel(), "product");
@@ -291,9 +298,14 @@ public class NV_BanHang_UI extends JFrame {
                         case "return":
                             content.add(new DoiTraPanel(), "return");
                             break;
+                        // -----------------------------------------------------
+                        // THÊM SWITCH CASE CHO CHỨC NĂNG THỐNG KÊ (Để tự động refresh dữ liệu mới nhất)
+                        // -----------------------------------------------------
+                        case "statistics":
+                            content.add(new TKDT_NVBH(), "statistics");
+                            break;
                     }
 
-                    // Sau khi add Panel mới đè lên, lệnh show sẽ lôi nó ra hiển thị ngay lập tức
                     cardLayout.show(content, cardName);
                 }
             }
