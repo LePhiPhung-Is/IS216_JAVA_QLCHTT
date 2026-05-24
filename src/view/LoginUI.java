@@ -197,15 +197,15 @@ public class LoginUI extends JFrame {
                 // Phân luồng giao diện dựa vào 4 mã quyền
                 switch (quyen) {
                     case "QL":
-                        new QuanLyUI().setVisible(true);
+                        new QuanLyUI(tk).setVisible(true);
                         this.dispose();
                         break;
                     case "NVBH":
-                        new NV_BanHang_UI().setVisible(true);
+                        new NV_BanHang_UI(tk).setVisible(true);
                         this.dispose();
                         break;
                     case "NVKHO":
-                        new NV_Kho_UI().setVisible(true);
+                        new NV_Kho_UI(tk).setVisible(true);
                         this.dispose();
                         break;
                     case "KH":
