@@ -77,9 +77,9 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private JScrollPane buildTablePanel() {
-        String[] cols = {"Mã KH", "Tên khách hàng", "Số điện thoại", "Email", "Điểm", "Tên ĐN", "Thao tác"};
+        String[] cols = {"Mã KH", "Tên khách hàng", "Số điện thoại", "Email", "Điểm", "Thao tác"};
         tableModel = new DefaultTableModel(cols, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return c == 6; } 
+            @Override public boolean isCellEditable(int r, int c) { return c == 5; } 
         };
         table = new JTable(tableModel);
         table.setRowHeight(60);
@@ -90,9 +90,9 @@ public class CustomerManagementPanel extends JPanel {
         th.setForeground(BRAND_GOLD);
         th.setPreferredSize(new Dimension(0, 44));
 
-        table.getColumnModel().getColumn(6).setPreferredWidth(160);
-        table.getColumnModel().getColumn(6).setCellRenderer(new ActionRenderer());
-        table.getColumnModel().getColumn(6).setCellEditor(new ActionEditor());
+        table.getColumnModel().getColumn(5).setPreferredWidth(160);
+        table.getColumnModel().getColumn(5).setCellRenderer(new ActionRenderer());
+        table.getColumnModel().getColumn(5).setCellEditor(new ActionEditor());
 
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createLineBorder(new Color(220, 225, 222)));
@@ -103,13 +103,12 @@ public class CustomerManagementPanel extends JPanel {
         tableModel.setRowCount(0);
         for (KhachHang k : data) {
             tableModel.addRow(new Object[]{
-                k.getMaKH(), 
-                k.getTenKH(), 
-                k.getSdt(), 
-                k.getEmail(), 
-                k.getDiemTichLuy(), 
-                k.getTenDangNhap(), 
-                ""
+    k.getMaKH(), 
+    k.getTenKH(), 
+    k.getSdt(), 
+    k.getEmail(), 
+    k.getDiemTichLuy(), 
+    ""
             });
         }
     }
@@ -121,7 +120,7 @@ public class CustomerManagementPanel extends JPanel {
         d.setLayout(new BorderLayout());
         d.setLocationRelativeTo(this);
 
-        JPanel pForm = new JPanel(new GridLayout(6, 2, 10, 20));
+        JPanel pForm = new JPanel(new GridLayout(5, 2, 10, 20));
         pForm.setBorder(new EmptyBorder(25, 25, 25, 25));
 
         JTextField fMa = new JTextField(isEdit ? target.getMaKH() : "[Mã hệ thống tự sinh]");
@@ -136,14 +135,12 @@ public class CustomerManagementPanel extends JPanel {
         JTextField fSDT = new JTextField(isEdit ? target.getSdt() : "");
         JTextField fEmail = new JTextField(isEdit ? target.getEmail() : "");
         JTextField fDiem = new JTextField(isEdit ? String.valueOf(target.getDiemTichLuy()) : "0"); 
-        JTextField fTenDN = new JTextField(isEdit ? target.getTenDangNhap() : "");
 
         pForm.add(new JLabel("Mã KH:")); pForm.add(fMa);
         pForm.add(new JLabel("Họ Tên:")); pForm.add(fTen);
         pForm.add(new JLabel("Số ĐT:")); pForm.add(fSDT);
         pForm.add(new JLabel("Email:")); pForm.add(fEmail);
         pForm.add(new JLabel("Điểm tích lũy:")); pForm.add(fDiem);
-        pForm.add(new JLabel("Tên đăng nhập:")); pForm.add(fTenDN);
 
         JButton btnSave = new JButton(isEdit ? "CẬP NHẬT" : "THÊM MỚI");
         btnSave.setBackground(BRAND_GOLD);
@@ -198,11 +195,6 @@ public class CustomerManagementPanel extends JPanel {
                 return;
             }
 
-            // 5. Xử lý chuẩn hóa Tên đăng nhập: Nếu để trống thì truyền null
-            String tenDN = fTenDN.getText().trim();
-            if(tenDN.isEmpty()) {
-                tenDN = null; 
-            }
             
             try {
                 if(isEdit) {
@@ -210,7 +202,6 @@ public class CustomerManagementPanel extends JPanel {
                     target.setSdt(fSDT.getText().trim()); 
                     target.setEmail(fEmail.getText().trim());
                     target.setDiemTichLuy(diemTichLuy);
-                    target.setTenDangNhap(tenDN);
                     
                     // Kiểm tra kết quả Sửa
                     if(dao.suaKhachHang(target)) {
@@ -222,13 +213,13 @@ public class CustomerManagementPanel extends JPanel {
                     }
                 } else {
                     KhachHang newK = new KhachHang(
-                        null, 
-                        fTen.getText().trim(), 
-                        fSDT.getText().trim(), 
-                        diemTichLuy, 
-                        fEmail.getText().trim(), 
-                        tenDN
-                    );
+                     null, 
+                     fTen.getText().trim(), 
+                     fSDT.getText().trim(), 
+                     diemTichLuy, 
+                     fEmail.getText().trim(), 
+                     null
+);
                     
                     // Kiểm tra kết quả Thêm mới
                     if(dao.themKhachHang(newK)) {
