@@ -322,7 +322,9 @@ public class QuanLyNhanVienUI extends JPanel {
         if (isEdit) {
             addFormRow(form, gbc, row++, "SĐT:",      txtSDT,     "Địa chỉ:",  txtDiaChi);
         } else {
-            addFormRow(form, gbc, row++, "Địa chỉ:", txtDiaChi, "User Login:", txtLogin);
+            // Thêm mới: Chỉ hiện Địa chỉ ở dòng này, bỏ User Login ở đây
+            addFormRow(form, gbc, row++, "Địa chỉ:", txtDiaChi, "Giới tính:", cbGioiTinh);
+            row++; // Tăng row để xuống dòng tiếp
         }
 
         addFormRow(form, gbc, row++, "Ngày sinh:",   dcNgaySinh,  "Giới tính:", cbGioiTinh);
