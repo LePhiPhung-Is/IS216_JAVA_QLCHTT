@@ -40,6 +40,9 @@ public class ThongKeDoanhThu extends JPanel {
     private JComboBox<String> cboTuGio, cboTuPhut, cboTuGiay;
     private JComboBox<String> cboDenGio, cboDenPhut, cboDenGiay; 
     
+    // --- MỚI: Thêm ComboBox chọn loại đơn ---
+    private JComboBox<String> cboLoaiDon;
+    
     private JButton btnThongKe, btnXuatPDF;
     private JTable tableOrders;
     private DefaultTableModel model;
@@ -56,8 +59,6 @@ public class ThongKeDoanhThu extends JPanel {
     }
 
     private void initComponents() {
-        // --- HEADER ---
-        // Giảm khoảng cách ngang (hgap) xuống một chút để giao diện không bị tràn khi thêm chữ
         JPanel pnlHeader = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 10));
         pnlHeader.setOpaque(false);
 
@@ -69,27 +70,14 @@ public class ThongKeDoanhThu extends JPanel {
         pnlHeader.add(dcTuNgay);
 
         pnlHeader.add(new JLabel("lúc"));
-        
-        // Combo TỪ GIỜ
-        cboTuGio = new JComboBox<>();
-        for (int i = 0; i < 24; i++) cboTuGio.addItem(String.format("%02d", i));
-        cboTuGio.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboTuGio);
-        pnlHeader.add(new JLabel("giờ"));
-        
-        // Combo TỪ PHÚT
-        cboTuPhut = new JComboBox<>();
-        for (int i = 0; i < 60; i++) cboTuPhut.addItem(String.format("%02d", i));
-        cboTuPhut.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboTuPhut);
-        pnlHeader.add(new JLabel("phút"));
-        
-        // Combo TỪ GIÂY
-        cboTuGiay = new JComboBox<>();
-        for (int i = 0; i < 60; i++) cboTuGiay.addItem(String.format("%02d", i));
-        cboTuGiay.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboTuGiay);
-        pnlHeader.add(new JLabel("giây"));
+        cboTuGio = new JComboBox<>(); for (int i = 0; i < 24; i++) cboTuGio.addItem(String.format("%02d", i));
+        cboTuGio.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboTuGio);
+        pnlHeader.add(new JLabel(":"));
+        cboTuPhut = new JComboBox<>(); for (int i = 0; i < 60; i++) cboTuPhut.addItem(String.format("%02d", i));
+        cboTuPhut.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboTuPhut);
+        pnlHeader.add(new JLabel(":"));
+        cboTuGiay = new JComboBox<>(); for (int i = 0; i < 60; i++) cboTuGiay.addItem(String.format("%02d", i));
+        cboTuGiay.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboTuGiay);
 
         pnlHeader.add(Box.createHorizontalStrut(10)); 
 
@@ -101,30 +89,22 @@ public class ThongKeDoanhThu extends JPanel {
         pnlHeader.add(dcDenNgay);
 
         pnlHeader.add(new JLabel("lúc"));
+        cboDenGio = new JComboBox<>(); for (int i = 0; i < 24; i++) cboDenGio.addItem(String.format("%02d", i));
+        cboDenGio.setSelectedIndex(23); cboDenGio.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboDenGio);
+        pnlHeader.add(new JLabel(":"));
+        cboDenPhut = new JComboBox<>(); for (int i = 0; i < 60; i++) cboDenPhut.addItem(String.format("%02d", i));
+        cboDenPhut.setSelectedIndex(59); cboDenPhut.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboDenPhut);
+        pnlHeader.add(new JLabel(":"));
+        cboDenGiay = new JComboBox<>(); for (int i = 0; i < 60; i++) cboDenGiay.addItem(String.format("%02d", i));
+        cboDenGiay.setSelectedIndex(59); cboDenGiay.setPreferredSize(new Dimension(45, 30)); pnlHeader.add(cboDenGiay);
         
-        // Combo ĐẾN GIỜ
-        cboDenGio = new JComboBox<>();
-        for (int i = 0; i < 24; i++) cboDenGio.addItem(String.format("%02d", i));
-        cboDenGio.setSelectedIndex(23); 
-        cboDenGio.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboDenGio);
-        pnlHeader.add(new JLabel("giờ"));
-        
-        // Combo ĐẾN PHÚT
-        cboDenPhut = new JComboBox<>();
-        for (int i = 0; i < 60; i++) cboDenPhut.addItem(String.format("%02d", i));
-        cboDenPhut.setSelectedIndex(59);
-        cboDenPhut.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboDenPhut);
-        pnlHeader.add(new JLabel("phút"));
-        
-        // Combo ĐẾN GIÂY
-        cboDenGiay = new JComboBox<>();
-        for (int i = 0; i < 60; i++) cboDenGiay.addItem(String.format("%02d", i));
-        cboDenGiay.setSelectedIndex(59);
-        cboDenGiay.setPreferredSize(new Dimension(45, 30));
-        pnlHeader.add(cboDenGiay);
-        pnlHeader.add(new JLabel("giây"));
+        pnlHeader.add(Box.createHorizontalStrut(10));
+
+        // --- MỚI: Giao diện ComboBox chọn loại đơn ---
+        pnlHeader.add(new JLabel("Loại Đơn:"));
+        cboLoaiDon = new JComboBox<>(new String[]{"Tất cả", "OFFLINE", "ONLINE"});
+        cboLoaiDon.setPreferredSize(new Dimension(90, 30));
+        pnlHeader.add(cboLoaiDon);
         
         pnlHeader.add(Box.createHorizontalStrut(5));
 
@@ -152,7 +132,7 @@ public class ThongKeDoanhThu extends JPanel {
         tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         JPanel pnlTable = new JPanel(new BorderLayout());
-        String[] columns = {"STT", "Mã Đơn Hàng", "Thời Gian Đặt", "Mã Nhân Viên", "Tổng tiền (VNĐ)"};
+        String[] columns = {"STT", "Mã Đơn", "Thời Gian", "Loại", "Mã NV", "Tổng tiền (VNĐ)"}; // Cập nhật cột
         model = new DefaultTableModel(columns, 0) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         };
@@ -262,87 +242,88 @@ public class ThongKeDoanhThu extends JPanel {
             return;
         }
 
-        int tuGio = cboTuGio.getSelectedIndex();
-        int tuPhut = cboTuPhut.getSelectedIndex();
-        int tuGiay = cboTuGiay.getSelectedIndex();
-        
-        int denGio = cboDenGio.getSelectedIndex();
-        int denPhut = cboDenPhut.getSelectedIndex();
-        int denGiay = cboDenGiay.getSelectedIndex();
-        
-        Timestamp tsTu = getExactTimestamp(dcTuNgay.getDate(), tuGio, tuPhut, tuGiay);
-        Timestamp tsDen = getExactTimestamp(dcDenNgay.getDate(), denGio, denPhut, denGiay);
+        Timestamp tsTu = getExactTimestamp(dcTuNgay.getDate(), cboTuGio.getSelectedIndex(), cboTuPhut.getSelectedIndex(), cboTuGiay.getSelectedIndex());
+        Timestamp tsDen = getExactTimestamp(dcDenNgay.getDate(), cboDenGio.getSelectedIndex(), cboDenPhut.getSelectedIndex(), cboDenGiay.getSelectedIndex());
 
         if (tsTu.after(tsDen)) {
             JOptionPane.showMessageDialog(this, "Thời gian bắt đầu không được lớn hơn thời gian kết thúc!");
             return;
         }
 
-        queryData(tsTu, tsDen);
-        veBieuDoTheoNgay(tsTu, tsDen);
+        String loaiDon = cboLoaiDon.getSelectedItem().toString(); // Lấy loại đơn đang chọn
+
+        queryData(tsTu, tsDen, loaiDon);
+        veBieuDoTheoNgay(tsTu, tsDen, loaiDon);
     }
 
-    private void queryData(Timestamp tsTu, Timestamp tsDen) {
+    // --- SỬA: Thêm tham số loaiDon vào câu SQL ---
+    private void queryData(Timestamp tsTu, Timestamp tsDen, String loaiDon) {
         model.setRowCount(0); long tong = 0; int stt = 1;
-        String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, MaNV, TongTien FROM DONHANG " +
-                     "WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' " +
-                     "ORDER BY NgayDat DESC";
+        
+        String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, LoaiDon, MaNV, TongTien " +
+                     "FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
+        
+        if (!loaiDon.equals("Tất cả")) {
+            sql += " AND LoaiDon = ?";
+        }
+        sql += " ORDER BY NgayDat DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
             pstmt.setTimestamp(1, tsTu);
             pstmt.setTimestamp(2, tsDen);
+            if (!loaiDon.equals("Tất cả")) {
+                pstmt.setString(3, loaiDon);
+            }
             
             ResultSet rs = pstmt.executeQuery();
             DecimalFormat df = new DecimalFormat("#,###");
             while (rs.next()) {
                 long val = rs.getLong("TongTien"); tong += val;
-                model.addRow(new Object[]{stt++, rs.getString(1), rs.getString(2), rs.getString(3), df.format(val)});
+                model.addRow(new Object[]{stt++, rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), df.format(val)});
             }
             lblTongTienHienThi.setText("Tổng tiền: " + df.format(tong) + " VNĐ");
         } catch (SQLException ex) { ex.printStackTrace(); }
     }
 
-private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
+    // --- SỬA: Cập nhật biểu đồ theo loại đơn ---
+    private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen, String loaiDon) {
         DefaultCategoryDataset barDS = new DefaultCategoryDataset();
         DefaultPieDataset<String> pieDS = new DefaultPieDataset<>();
 
-        // --- 1. BIỂU ĐỒ CỘT ---
         try (Connection conn = DatabaseConnection.getConnection()) {
-            String sqlBar = "SELECT TRUNC(NgayDat) as Ngay, SUM(TongTien) as DT " +
-                            "FROM DONHANG " +
-                            "WHERE NgayDat >= ? AND NgayDat <= ? " +
-                            "  AND TrangThai IN (N'Đã hoàn thành', N'Đã giao') " +
-                            "GROUP BY TRUNC(NgayDat) " +
-                            "ORDER BY TRUNC(NgayDat) ASC";
+            // 1. Biểu đồ cột
+            String sqlBar = "SELECT TRUNC(NgayDat) as Ngay, SUM(TongTien) as DT FROM DONHANG " +
+                            "WHERE NgayDat >= ? AND NgayDat <= ? AND TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
+            if (!loaiDon.equals("Tất cả")) sqlBar += " AND LoaiDon = ?";
+            sqlBar += " GROUP BY TRUNC(NgayDat) ORDER BY TRUNC(NgayDat) ASC";
                             
             try (PreparedStatement ps = conn.prepareStatement(sqlBar)) {
                 ps.setTimestamp(1, tsTu);
                 ps.setTimestamp(2, tsDen);
+                if (!loaiDon.equals("Tất cả")) ps.setString(3, loaiDon);
+                
                 ResultSet rs = ps.executeQuery();
                 SimpleDateFormat sdf = new SimpleDateFormat("dd/MM");
                 while (rs.next()) {
                     barDS.addValue(rs.getDouble("DT"), "Doanh thu", sdf.format(rs.getDate("Ngay")));
                 }
             }
-        } catch (SQLException ex) { ex.printStackTrace(); }
 
-        // --- 2. BIỂU ĐỒ TRÒN (ĐÃ SỬA LẠI LOGIC JOIN) ---
-        try (Connection conn = DatabaseConnection.getConnection()) {
-            // Câu lệnh mới: Nối thẳng từ SANPHAM (s) sang DANHMUC (d) qua MaDM
+            // 2. Biểu đồ tròn
             String sqlPie = "SELECT d.TenDM, SUM(ct.ThanhTien) as DT " +
-                            "FROM DONHANG h " +
-                            "JOIN CHITIET_DONHANG ct ON h.MaDH = ct.MaDH " +
-                            "JOIN SANPHAM s ON ct.MaSP = s.MaSP " +
-                            "JOIN DANHMUC d ON s.MaDM = d.MaDM " +
-                            "WHERE h.NgayDat >= ? AND h.NgayDat <= ? " +
-                            "  AND h.TrangThai IN (N'Đã hoàn thành', N'Đã giao') " +
-                            "GROUP BY d.TenDM";
+                            "FROM DONHANG h JOIN CHITIET_DONHANG ct ON h.MaDH = ct.MaDH " +
+                            "JOIN SANPHAM s ON ct.MaSP = s.MaSP JOIN DANHMUC d ON s.MaDM = d.MaDM " +
+                            "WHERE h.NgayDat >= ? AND h.NgayDat <= ? AND h.TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
+            if (!loaiDon.equals("Tất cả")) sqlPie += " AND h.LoaiDon = ?";
+            sqlPie += " GROUP BY d.TenDM";
             
             try (PreparedStatement ps = conn.prepareStatement(sqlPie)) {
                 ps.setTimestamp(1, tsTu);
                 ps.setTimestamp(2, tsDen);
+                if (!loaiDon.equals("Tất cả")) ps.setString(3, loaiDon);
+                
                 ResultSet rs = ps.executeQuery();
                 while (rs.next()) {
                     pieDS.setValue(rs.getString("TenDM"), rs.getDouble("DT"));
@@ -350,18 +331,14 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
             }
         } catch (SQLException ex) { ex.printStackTrace(); }
         
-        // --- 3. ĐẨY LÊN GIAO DIỆN ---
         JFreeChart bar = ChartFactory.createBarChart("DOANH THU THEO NGÀY", "Ngày", "VNĐ", barDS, PlotOrientation.VERTICAL, false, true, false);
         JFreeChart pie = ChartFactory.createPieChart("CƠ CẤU DOANH THU", pieDS, true, true, false);
         
-        // Thêm label hiển thị % cho biểu đồ tròn
         PiePlot plot = (PiePlot) pie.getPlot();
         plot.setLabelGenerator(new StandardPieSectionLabelGenerator("{0}: {2}"));
         
         pnlBarChart.setChart(bar); 
         pnlPieChart.setChart(pie);
-        pnlBarChart.repaint(); 
-        pnlPieChart.repaint();
     }
 
     private void moCuaSoXemTruoc() {
@@ -373,11 +350,12 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
 
         Timestamp tsTu = getExactTimestamp(dcTuNgay.getDate(), cboTuGio.getSelectedIndex(), cboTuPhut.getSelectedIndex(), cboTuGiay.getSelectedIndex());
         Timestamp tsDen = getExactTimestamp(dcDenNgay.getDate(), cboDenGio.getSelectedIndex(), cboDenPhut.getSelectedIndex(), cboDenGiay.getSelectedIndex());
+        String loaiDon = cboLoaiDon.getSelectedItem().toString();
 
         JEditorPane txtPreview = new JEditorPane(); 
         txtPreview.setContentType("text/html");
         txtPreview.setEditable(false);
-        txtPreview.setText(generatePreviewContent(tsTu, tsDen));
+        txtPreview.setText(generatePreviewContent(tsTu, tsDen, loaiDon));
         dialog.add(new JScrollPane(txtPreview), BorderLayout.CENTER);
 
         JPanel pnlBtn = new JPanel(new FlowLayout(FlowLayout.RIGHT, 20, 10));
@@ -392,7 +370,7 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
         btnLuu.addActionListener(e -> {
             JFileChooser fc = new JFileChooser();
             if (fc.showSaveDialog(dialog) == JFileChooser.APPROVE_OPTION) {
-                thucHienXuatPDF(tsTu, tsDen, fc.getSelectedFile().getAbsolutePath() + ".pdf");
+                thucHienXuatPDF(tsTu, tsDen, loaiDon, fc.getSelectedFile().getAbsolutePath() + ".pdf");
                 dialog.dispose();
             }
         });
@@ -401,26 +379,36 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
         dialog.setVisible(true);
     }
 
-    private String generatePreviewContent(Timestamp tsTu, Timestamp tsDen) {
+    private String generatePreviewContent(Timestamp tsTu, Timestamp tsDen, String loaiDon) {
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm:ss");
         DecimalFormat df = new DecimalFormat("#,###");
         StringBuilder sb = new StringBuilder("<html><body style='font-family: Arial; padding: 20px;'>");
         sb.append("<h2 align='center' style='color:#D4AF37;'>CỬA HÀNG BEAUTY SHOP</h2>");
         sb.append("<h3 align='center'>BÁO CÁO TỔNG TIỀN CHI TIẾT</h3>");
         sb.append("<p align='center'><i>Giai đoạn: ").append(sdf.format(tsTu)).append(" - ").append(sdf.format(tsDen)).append("</i></p>");
+        sb.append("<p align='center'><b>Loại đơn thống kê: ").append(loaiDon).append("</b></p>");
         sb.append("<table border='1' width='100%' style='border-collapse: collapse;'>");
-        sb.append("<tr bgcolor='#f2f2f2'><th>STT</th><th>Mã Đơn</th><th>Thời Gian Đặt</th><th>Tổng tiền</th></tr>");
+        sb.append("<tr bgcolor='#f2f2f2'><th>STT</th><th>Mã Đơn</th><th>Thời Gian</th><th>Loại</th><th>Tổng tiền</th></tr>");
         
         long tong = 0;
+        String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, LoaiDon, TongTien FROM DONHANG " +
+                     "WHERE NgayDat >= ? AND NgayDat <= ? AND TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
+        if (!loaiDon.equals("Tất cả")) sql += " AND LoaiDon = ?";
+        sql += " ORDER BY NgayDat ASC";
+
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
+             PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setTimestamp(1, tsTu);
             ps.setTimestamp(2, tsDen);
+            if (!loaiDon.equals("Tất cả")) ps.setString(3, loaiDon);
+            
             ResultSet rs = ps.executeQuery();
             int i = 1;
             while (rs.next()) {
                 long val = rs.getLong("TongTien"); tong += val;
-                sb.append("<tr><td align='center'>").append(i++).append("</td><td align='center'>").append(rs.getString(1)).append("</td><td align='center'>").append(rs.getString(2)).append("</td><td align='right'>").append(df.format(val)).append("</td></tr>");
+                sb.append("<tr><td align='center'>").append(i++).append("</td><td align='center'>").append(rs.getString(1))
+                  .append("</td><td align='center'>").append(rs.getString(2)).append("</td><td align='center'>").append(rs.getString(3))
+                  .append("</td><td align='right'>").append(df.format(val)).append("</td></tr>");
             }
         } catch (SQLException ex) { ex.printStackTrace(); }
         
@@ -429,7 +417,7 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
         return sb.toString();
     }
 
-    private void thucHienXuatPDF(Timestamp tsTu, Timestamp tsDen, String path) {
+    private void thucHienXuatPDF(Timestamp tsTu, Timestamp tsDen, String loaiDon, String path) {
         Document doc = new Document();
         try {
             PdfWriter.getInstance(doc, new FileOutputStream(path));
@@ -437,18 +425,28 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
             BaseFont bf = BaseFont.createFont("C:/Windows/Fonts/arial.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
             com.itextpdf.text.Font fBold = new com.itextpdf.text.Font(bf, 12, com.itextpdf.text.Font.BOLD);
             com.itextpdf.text.Font fNormal = new com.itextpdf.text.Font(bf, 10, com.itextpdf.text.Font.NORMAL);
+            
             doc.add(new Paragraph("CỬA HÀNG BEAUTY SHOP", fBold));
-            doc.add(new Paragraph("BÁO CÁO TỔNG TIỀN OFFLINE", new com.itextpdf.text.Font(bf, 16, com.itextpdf.text.Font.BOLD, new BaseColor(212, 175, 55))));
+            String tieuDe = loaiDon.equals("Tất cả") ? "BÁO CÁO TỔNG DOANH THU" : "BÁO CÁO DOANH THU " + loaiDon;
+            doc.add(new Paragraph(tieuDe, new com.itextpdf.text.Font(bf, 16, com.itextpdf.text.Font.BOLD, new BaseColor(212, 175, 55))));
             doc.add(new Paragraph(" "));
-            PdfPTable t = new PdfPTable(4); t.setWidthPercentage(100);
-            String[] h = {"STT", "Mã Đơn", "Thời Gian Đặt", "Tổng tiền"};
+            
+            PdfPTable t = new PdfPTable(5); t.setWidthPercentage(100);
+            String[] h = {"STT", "Mã Đơn", "Thời Gian", "Loại", "Tổng tiền"};
             for (String s : h) { PdfPCell c = new PdfPCell(new Phrase(s, fBold)); c.setBackgroundColor(BaseColor.LIGHT_GRAY); t.addCell(c); }
             
             long tong = 0;
+            String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, LoaiDon, TongTien FROM DONHANG " +
+                         "WHERE NgayDat >= ? AND NgayDat <= ? AND TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
+            if (!loaiDon.equals("Tất cả")) sql += " AND LoaiDon = ?";
+            sql += " ORDER BY NgayDat ASC";
+
             try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, TongTien FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND LoaiDon = 'OFFLINE' AND TrangThai = N'Đã hoàn thành' ORDER BY NgayDat ASC")) {
+                 PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setTimestamp(1, tsTu);
                 ps.setTimestamp(2, tsDen);
+                if (!loaiDon.equals("Tất cả")) ps.setString(3, loaiDon);
+                
                 ResultSet rs = ps.executeQuery();
                 int i = 1;
                 while (rs.next()) {
@@ -456,6 +454,7 @@ private void veBieuDoTheoNgay(Timestamp tsTu, Timestamp tsDen) {
                     PdfPCell cStt = new PdfPCell(new Phrase(String.valueOf(i++), fNormal)); cStt.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cStt);
                     PdfPCell cMa = new PdfPCell(new Phrase(rs.getString(1), fNormal)); cMa.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cMa);
                     PdfPCell cTime = new PdfPCell(new Phrase(rs.getString(2), fNormal)); cTime.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cTime);
+                    PdfPCell cLoai = new PdfPCell(new Phrase(rs.getString(3), fNormal)); cLoai.setHorizontalAlignment(Element.ALIGN_CENTER); t.addCell(cLoai);
                     PdfPCell cVal = new PdfPCell(new Phrase(new DecimalFormat("#,###").format(val), fNormal));
                     cVal.setHorizontalAlignment(Element.ALIGN_RIGHT); t.addCell(cVal);
                 }
