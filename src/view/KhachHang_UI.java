@@ -54,7 +54,7 @@ public class KhachHang_UI extends JFrame {
         brandPanel.setMaximumSize(new Dimension(280, 100));
 
         // =====================================================
-        // USER PANEL (ĐÃ CẬP NHẬT TÊN THẬT)
+        // USER PANEL (ĐÃ CẬP NHẬT TÊN THẬT & LOGO)
         // =====================================================
         JPanel userPanel = new JPanel();
         userPanel.setLayout(new BoxLayout(userPanel, BoxLayout.Y_AXIS));
@@ -62,30 +62,54 @@ public class KhachHang_UI extends JFrame {
         userPanel.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, DIVIDER_COLOR), new EmptyBorder(25, 20, 25, 20)));
 
-        // Xử lý lấy chữ cái đầu tiên của tên để làm Avatar
+        // Xử lý lấy chữ cái đầu tiên của tên làm dự phòng nếu ảnh lỗi
         String chuCaiDau = "U"; // Mặc định là U (User)
         if (currentTenKH != null && !currentTenKH.trim().isEmpty()) {
             String[] words = currentTenKH.trim().split("\\s+");
             chuCaiDau = words[words.length - 1].substring(0, 1).toUpperCase();
         }
 
-        JLabel avatar = new JLabel(chuCaiDau, SwingConstants.CENTER);
-        avatar.setPreferredSize(new Dimension(80, 80)); avatar.setMaximumSize(new Dimension(80, 80));
-        avatar.setOpaque(true); avatar.setBackground(BRAND_GOLD); avatar.setForeground(Color.WHITE);
-        avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
-        avatar.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
+        // ===== XỬ LÝ ẢNH AVATAR/LOGO =====
+        JLabel avatar = new JLabel("", SwingConstants.CENTER);
+        avatar.setPreferredSize(new Dimension(80, 80)); 
+        avatar.setMaximumSize(new Dimension(80, 80));
+        avatar.setOpaque(true); 
+        avatar.setBackground(BRAND_GOLD); 
         avatar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        avatar.setBorder(BorderFactory.createLineBorder(BRAND_GOLD, 2));
+
+        try {
+            // ĐIỀN ĐƯỜNG DẪN ẢNH CỦA BẠN VÀO ĐÂY (VD: "src/assets/logo.png")
+            String imagePath = "src/assets/logo.png"; // <-- Đổi lại đúng đường dẫn ảnh của bạn nhé
+            
+            ImageIcon originalIcon = new ImageIcon(imagePath);
+            Image img = originalIcon.getImage();
+            
+            // Ép kích thước ảnh vừa chuẩn 80x80
+            Image scaledImg = img.getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+            avatar.setIcon(new ImageIcon(scaledImg));
+        } catch (Exception e) {
+            System.out.println("Không tìm thấy ảnh Avatar Khách hàng, chuyển sang dùng chữ cái!");
+            avatar.setText(chuCaiDau); // Dùng chữ cái dự phòng
+            avatar.setForeground(Color.WHITE);
+            avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
+        }
 
         // Hiển thị tên thật lấy từ DB
         JLabel nameLabel = new JLabel(currentTenKH);
-        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16)); nameLabel.setForeground(Color.WHITE);
-        nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT); nameLabel.setBorder(new EmptyBorder(15, 0, 5, 0));
+        nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16)); 
+        nameLabel.setForeground(Color.WHITE);
+        nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT); 
+        nameLabel.setBorder(new EmptyBorder(15, 0, 5, 0));
 
         JLabel pointLabel = new JLabel("Khách Hàng Thành Viên");
-        pointLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13)); pointLabel.setForeground(new Color(46, 204, 113));
+        pointLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13)); 
+        pointLabel.setForeground(new Color(46, 204, 113));
         pointLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        userPanel.add(avatar); userPanel.add(nameLabel); userPanel.add(pointLabel);
+        userPanel.add(avatar); 
+        userPanel.add(nameLabel); 
+        userPanel.add(pointLabel);
 
         // =====================================================
         // MENU PANEL
@@ -101,13 +125,19 @@ public class KhachHang_UI extends JFrame {
         menuPanel.add(createMenuItem("CẬP NHẬT HỒ SƠ", "profile"));
 
         JPanel dividerContainer = new JPanel();
-        dividerContainer.setBackground(SIDEBAR_BG); dividerContainer.setBorder(new EmptyBorder(20, 0, 20, 0));
-        JPanel divider = new JPanel(); divider.setBackground(DIVIDER_COLOR); divider.setMaximumSize(new Dimension(230, 1));
-        dividerContainer.add(divider); menuPanel.add(dividerContainer);
+        dividerContainer.setBackground(SIDEBAR_BG); 
+        dividerContainer.setBorder(new EmptyBorder(20, 0, 20, 0));
+        JPanel divider = new JPanel(); 
+        divider.setBackground(DIVIDER_COLOR); 
+        divider.setMaximumSize(new Dimension(230, 1));
+        dividerContainer.add(divider); 
+        menuPanel.add(dividerContainer);
 
         menuPanel.add(createMenuItem("ĐĂNG XUẤT", "logout"));
 
-        sidebar.add(brandPanel); sidebar.add(userPanel); sidebar.add(menuPanel);
+        sidebar.add(brandPanel); 
+        sidebar.add(userPanel); 
+        sidebar.add(menuPanel);
         sidebar.add(Box.createVerticalGlue());
 
         // =====================================================
@@ -117,11 +147,15 @@ public class KhachHang_UI extends JFrame {
         content = new JPanel(cardLayout);
         content.setBackground(MAIN_BG);
 
-        // Nạp lần đầu
-        content.add(new MuaSamPanel(currentMaKH), "order");
-        content.add(new DonHangCuaToiPanel(currentMaKH), "history");
-        content.add(new DeXuatPanel(currentMaKH), "recommend");
-        content.add(new HoSoKhachHangPanel(currentMaKH), "profile");
+        // Nạp lần đầu (Bọc try-catch phòng khi bạn chưa tạo xong các class này)
+        try {
+            content.add(new MuaSamPanel(currentMaKH), "order");
+            content.add(new DonHangCuaToiPanel(currentMaKH), "history");
+            content.add(new DeXuatPanel(currentMaKH), "recommend");
+            content.add(new HoSoKhachHangPanel(currentMaKH), "profile");
+        } catch (Exception e) {
+            System.out.println("Một số Panel Khách Hàng chưa được tạo.");
+        }
 
         add(sidebar, BorderLayout.WEST);
         add(content, BorderLayout.CENTER);
@@ -137,7 +171,8 @@ public class KhachHang_UI extends JFrame {
         panel.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 0));
 
         JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 14)); label.setForeground(TEXT_LIGHT);
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 14)); 
+        label.setForeground(TEXT_LIGHT);
         label.setBorder(new EmptyBorder(10, 25, 10, 20));
         panel.add(label, BorderLayout.CENTER);
 
@@ -161,33 +196,28 @@ public class KhachHang_UI extends JFrame {
                     }
                 } else {
                     // CƠ CHẾ REFRESH REAL-TIME: TẠO MỚI PANEL KHI CLICK MENU ĐỂ CẬP NHẬT DỮ LIỆU
-                    switch (cardName) {
-                        case "order": 
-                            content.add(new MuaSamPanel(currentMaKH), "order"); 
-                            break;
-                        case "history": 
-                            content.add(new DonHangCuaToiPanel(currentMaKH), "history"); 
-                            break;
-                        case "recommend": 
-                            content.add(new DeXuatPanel(currentMaKH), "recommend"); 
-                            break;
-                        case "profile": 
-                            content.add(new HoSoKhachHangPanel(currentMaKH), "profile"); 
-                            break;
+                    try {
+                        switch (cardName) {
+                            case "order": 
+                                content.add(new MuaSamPanel(currentMaKH), "order"); 
+                                break;
+                            case "history": 
+                                content.add(new DonHangCuaToiPanel(currentMaKH), "history"); 
+                                break;
+                            case "recommend": 
+                                content.add(new DeXuatPanel(currentMaKH), "recommend"); 
+                                break;
+                            case "profile": 
+                                content.add(new HoSoKhachHangPanel(currentMaKH), "profile"); 
+                                break;
+                        }
+                    } catch (Exception ex) {
+                        System.out.println("Lỗi khi load Panel: " + cardName);
                     }
                     cardLayout.show(content, cardName);
                 }
             }
         });
         return panel;
-    }
-
-    // Hàm Main dùng để Test nhanh giao diện mà không cần qua Login (Sẽ lấy tên mặc định)
-    public static void main(String[] args) {
-        try { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()); } catch (Exception e) { e.printStackTrace(); }
-        SwingUtilities.invokeLater(() -> { 
-            // Truyền cứng giá trị để test nếu mở trực tiếp file này
-            new KhachHang_UI("KH01", "Khách Hàng Ảo").setVisible(true); 
-        });
     }
 }

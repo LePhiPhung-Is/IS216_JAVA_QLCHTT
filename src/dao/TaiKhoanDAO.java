@@ -142,12 +142,18 @@ public class TaiKhoanDAO {
     // ========================================================
     // 2. HÀM KIỂM TRA ĐĂNG NHẬP (LỆNH JOIN HOÀN CHỈNH)
     // ========================================================
+    // ========================================================
+    // 2. HÀM KIỂM TRA ĐĂNG NHẬP (LỆNH JOIN HOÀN CHỈNH CHO CẢ KH VÀ NV)
+    // ========================================================
     public TaiKhoan checkLogin(String username, String password) {
         TaiKhoan tk = null;
+        // Dùng 2 LEFT JOIN để quét cả bảng KHACHHANG và NHANVIEN
         String sql = "SELECT tk.TenDangNhap, tk.MatKhau, tk.Quyen, tk.TrangThai, tk.Email, " +
-                     "kh.MaKH, kh.TenKH " +
+                     "kh.MaKH, kh.TenKH, " +
+                     "nv.MaNV, nv.TenNV, nv.ChucVu " +
                      "FROM TAIKHOAN tk " +
                      "LEFT JOIN KHACHHANG kh ON tk.TenDangNhap = kh.TenDangNhap " +
+                     "LEFT JOIN NHANVIEN nv ON tk.TenDangNhap = nv.TenDangNhap " +
                      "WHERE tk.TenDangNhap = ? AND tk.MatKhau = ?";
         
         try (Connection conn = DatabaseConnection.getConnection();
@@ -166,9 +172,14 @@ public class TaiKhoanDAO {
                     tk.setTrangThai(rs.getInt("TrangThai"));
                     tk.setEmail(rs.getString("Email"));
                     
-                    // GÁN SANG BIẾN TẠI TAIKHOAN ĐỂ FORM CHÍNH ĐỌC ĐƯỢC
+                    // Dữ liệu Khách hàng (Sẽ có giá trị nếu Quyen = 'KH', ngược lại là null)
                     tk.setMaKH(rs.getString("MaKH")); 
                     tk.setTenKH(rs.getString("TenKH"));
+
+                    // Dữ liệu Nhân viên (Sẽ có giá trị nếu Quyen = 'QL', 'NVKHO', 'NVBH')
+                    tk.setMaNV(rs.getString("MaNV"));
+                    tk.setTenNV(rs.getString("TenNV"));
+                    tk.setChucVu(rs.getString("ChucVu"));
                 }
             }
         } catch (Exception e) {
