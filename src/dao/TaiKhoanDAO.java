@@ -12,11 +12,13 @@ import java.sql.SQLException;
 public class TaiKhoanDAO {
 
     // ========================================================
-    // 1. ĐĂNG KÝ FULL BẰNG TRANSACTION (Xử lý an toàn 2 bảng)
+    // 1. ĐĂNG KÝ FULL BẰNG TRANSACTION + TÍCH HỢP FUNCTION ORACLE
     // ========================================================
     public boolean dangKyFull(String username, String rawPassword, String tenKH, String sdt, String email) {
         String sqlTaiKhoan = "INSERT INTO TAIKHOAN (TenDangNhap, MatKhau, Quyen, TrangThai, Email) VALUES (?, ?, 'KH', 1, ?)";
-        String sqlKhachHang = "INSERT INTO KHACHHANG (MaKH, TenKH, SDT, Email, TenDangNhap, DiemTichLuy) VALUES (?, ?, ?, ?, ?, 0)";
+        
+        // ĐÃ SỬA: Gọi trực tiếp Function FN_TAOMAKHACHHANG() vào phần VALUE
+        String sqlKhachHang = "INSERT INTO KHACHHANG (MaKH, TenKH, SDT, Email, TenDangNhap, DiemTichLuy) VALUES (FN_TAOMAKHACHHANG(), ?, ?, ?, ?, 0)";
         
         Connection conn = null;
         try {
@@ -39,14 +41,13 @@ public class TaiKhoanDAO {
                 psTK.executeUpdate();
             }
             
-            // Bước B: Tự động sinh mã khách hàng bằng thời gian và ghi vào bảng KHACHHANG
-            String maKH = "KH" + System.currentTimeMillis();
+            // Bước B: Thêm thông tin vào bảng KHACHHANG (Mã KH tự sinh dưới DB qua Function)
             try (PreparedStatement psKH = conn.prepareStatement(sqlKhachHang)) {
-                psKH.setString(1, maKH);
-                psKH.setString(2, tenKH);
-                psKH.setString(3, sdt);
-                psKH.setString(4, email);
-                psKH.setString(5, username);
+                // ĐÃ SỬA: Đếm lại thứ tự index từ 1 đến 4
+                psKH.setString(1, tenKH);
+                psKH.setString(2, sdt);
+                psKH.setString(3, email);
+                psKH.setString(4, username);
                 psKH.executeUpdate();
             }
             

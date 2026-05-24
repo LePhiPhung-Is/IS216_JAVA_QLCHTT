@@ -127,12 +127,11 @@ public class ThongKeHangTon extends JPanel {
         "ORDER BY s.SoLuongTon DESC";
 
     final String sqlFiltered =
-        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
-        "FROM SANPHAM s " +
-        "JOIN CHITIET_DANHMUC ctdm ON s.MaSP = ctdm.MaSP " +
-        "JOIN DANHMUC d ON ctdm.MaDM = d.MaDM " +
-        "WHERE d.TenDM = ? " +           // <-- khoảng trắng cuối đảm bảo
-        "ORDER BY s.SoLuongTon DESC";
+            "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+            "FROM SANPHAM s " +
+            "JOIN DANHMUC d ON s.MaDM = d.MaDM " + // Nối trực tiếp, bỏ bảng trung gian đi
+            "WHERE d.TenDM = ? " +           
+            "ORDER BY s.SoLuongTon DESC";
 
     boolean isFiltered = selected != null && !selected.equals("Tất cả");
     String sql = isFiltered ? sqlFiltered : sqlAll;
