@@ -122,7 +122,7 @@ public class NV_BanHang_UI extends JFrame {
 
         avatar.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel nameLabel = new JLabel("Nhân viên A");
+        JLabel nameLabel = new JLabel("Phung");
 
         nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
 
@@ -175,6 +175,10 @@ public class NV_BanHang_UI extends JFrame {
         menuPanel.add(createMenuItem(
                 "QUẢN LÝ ĐƠN HÀNG",
                 "order"
+        ));
+        menuPanel.add(createMenuItem(
+                "THỐNG KÊ DOANH THU",
+                "revenue"   // đổi từ "product" → "revenue"
         ));
 
         menuPanel.add(createMenuItem(
@@ -233,7 +237,8 @@ public class NV_BanHang_UI extends JFrame {
         content.add(new QuanLyDonHangPanel(), "order");
         // =====================================================
         // ADD FRAME
-        // =====================================================         
+        // =====================================================     
+        content.add(new ThongKeDoanhThu(), "revenue");    
         content.add(new CustomerManagementPanel(), "customer");
        
       
@@ -373,6 +378,9 @@ public class NV_BanHang_UI extends JFrame {
                         case "order":
                             content.add(new QuanLyDonHangPanel(), "order");
                             break;
+                        case "revenue":
+                        content.add(new ThongKeDoanhThu(), "revenue");
+                        break;
                         case "return":
                             content.add(new DoiTraPanel(), "return");
                             break;
