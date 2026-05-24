@@ -124,16 +124,34 @@ public boolean themKhachHangMoi(KhachHang kh) throws Exception {
     // 5. XÓA KHÁCH HÀNG
     // =======================================================
     public boolean xoaKhachHang(String maKH) throws Exception {
-    String sql = "{call SP_XOA_KHACHHANG(?)}";
+        String sql = "{call SP_XOA_KHACHHANG(?)}";
 
-    try (Connection conn = DatabaseConnection.getConnection();
-         java.sql.CallableStatement cs = conn.prepareCall(sql)) {
+        try (Connection conn = DatabaseConnection.getConnection();
+             java.sql.CallableStatement cs = conn.prepareCall(sql)) {
 
-        cs.setString(1, maKH);
-        cs.execute();
-        return true; // Trả về true nếu Oracle chạy mượt mà không vấp phải error nào
+            cs.setString(1, maKH);
+            cs.execute();
+            return true; // Trả về true nếu Oracle chạy mượt mà không vấp phải error nào
+            
+        } catch (java.sql.SQLException e) {
+            // Lấy toàn bộ chuỗi lỗi từ Oracle
+            String fullMessage = e.getMessage();
+            
+            // Tách chuỗi theo dấu xuống dòng (\n) và chỉ lấy phần tử đầu tiên (dòng 1)
+            String cleanMessage = fullMessage;
+            if (fullMessage != null && fullMessage.contains("\n")) {
+                cleanMessage = fullMessage.split("\n")[0].trim();
+            }
+            
+            // (Tùy chọn) Nếu bạn muốn xóa luôn chữ "ORA-20022: " ở đầu cho đẹp hơn
+            if (cleanMessage.contains("ORA-20022:")) {
+                cleanMessage = cleanMessage.substring(cleanMessage.indexOf(":") + 1).trim();
+            }
+
+            // Ném lỗi đã được "dọn dẹp" lên cho giao diện (Panel) hiển thị
+            throw new Exception(cleanMessage);
+        }
     }
-}
     public String[] getThongTinKhachHangByUsername(String tenDangNhap) {
     // Mảng chứa 2 phần tử: [0] là MaKH, [1] là TenKH
     String[] thongTin = new String[2]; 
