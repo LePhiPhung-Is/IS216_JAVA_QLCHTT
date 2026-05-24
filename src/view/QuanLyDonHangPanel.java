@@ -1,4 +1,4 @@
-package src.view;
+package src.view;   
 
 import src.dao.DonHangDAO;
 import src.dao.KhachHangDAO;
@@ -10,6 +10,7 @@ import src.model.KhachHang;
 import src.model.KhuyenMai;
 import src.model.SanPham;
 
+import src.database.DatabaseConnection;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -27,9 +28,13 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+// Import thư viện PDF mới để kẻ bảng
 import com.itextpdf.text.Document;
-import com.itextpdf.text.FontFactory;
+import com.itextpdf.text.Element;
 import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.pdf.BaseFont;
+import com.itextpdf.text.pdf.PdfPCell;
+import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 
 public class QuanLyDonHangPanel extends JPanel {
@@ -43,6 +48,7 @@ public class QuanLyDonHangPanel extends JPanel {
     private JTable cartTable;
     private JTextField txtTimKiem, txtKhuyenMai, txtSdtKhachHang;
     private JTextField txtMaNV, txtDiemSuDung; 
+    private JComboBox<String> cmbPhuongThuc; 
     
     private JLabel lblTongTien, lblGiamGia, lblThanhTien, lblDiemThuong; 
     private JPanel pnlSearchResults; 
@@ -63,59 +69,55 @@ public class QuanLyDonHangPanel extends JPanel {
     private double tienGiamTuDiem = 0;
     private int diemThuong = 0;
     
-    // Khởi tạo tương thích với mọi phiên bản Java (thay thế Locale.of)
     private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.of("vi", "VN"));
 
     public QuanLyDonHangPanel() {
-    setLayout(new BorderLayout(20, 20));
-    setBackground(MAIN_BG);
-    setBorder(new EmptyBorder(20, 20, 20, 20));
+        setLayout(new BorderLayout(20, 20));
+        setBackground(MAIN_BG);
+        setBorder(new EmptyBorder(20, 20, 20, 20));
 
-    // ===== TIÊU ĐỀ + 2 NÚT CHỌN FORM =====
-    JPanel topPanel = new JPanel(new BorderLayout(10, 10));
-    topPanel.setBackground(MAIN_BG);
+        JPanel topPanel = new JPanel(new BorderLayout(10, 10));
+        topPanel.setBackground(MAIN_BG);
 
-    JLabel title = new JLabel("QUẢN LÝ ĐƠN HÀNG");
-    title.setFont(new Font("Segoe UI", Font.BOLD, 24));
-    title.setForeground(SIDEBAR_BG);
+        JLabel title = new JLabel("QUẢN LÝ ĐƠN HÀNG");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        title.setForeground(SIDEBAR_BG);
 
-    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-    buttonPanel.setBackground(MAIN_BG);
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        buttonPanel.setBackground(MAIN_BG);
 
-    JButton btnOnline = new JButton("Xác nhận đơn hàng trực tuyến");
-    btnOnline.setBackground(BRAND_GOLD);
-    btnOnline.setForeground(Color.BLACK);
-    btnOnline.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        JButton btnOnline = new JButton("Xác nhận đơn hàng trực tuyến");
+        btnOnline.setBackground(BRAND_GOLD);
+        btnOnline.setForeground(Color.BLACK);
+        btnOnline.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
-    JButton btnTaiQuay = new JButton("Lập đơn hàng tại quầy");
-    btnTaiQuay.setBackground(SIDEBAR_BG);
-    btnTaiQuay.setForeground(Color.WHITE);
-    btnTaiQuay.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        JButton btnTaiQuay = new JButton("Lập đơn hàng tại quầy");
+        btnTaiQuay.setBackground(SIDEBAR_BG);
+        btnTaiQuay.setForeground(Color.WHITE);
+        btnTaiQuay.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
-    buttonPanel.add(btnOnline);
-    buttonPanel.add(btnTaiQuay);
+        buttonPanel.add(btnOnline);
+        buttonPanel.add(btnTaiQuay);
 
-    topPanel.add(title, BorderLayout.NORTH);
-    topPanel.add(buttonPanel, BorderLayout.CENTER);
+        topPanel.add(title, BorderLayout.NORTH);
+        topPanel.add(buttonPanel, BorderLayout.CENTER);
 
-    add(topPanel, BorderLayout.NORTH);
+        add(topPanel, BorderLayout.NORTH);
 
-    // ===== CARD LAYOUT CHỨA 2 FORM =====
-    CardLayout cardLayout = new CardLayout();
-    JPanel cardPanel = new JPanel(cardLayout);
-    cardPanel.setBackground(MAIN_BG);
+        CardLayout cardLayout = new CardLayout();
+        JPanel cardPanel = new JPanel(cardLayout);
+        cardPanel.setBackground(MAIN_BG);
 
-    cardPanel.add(buildOnlineOrderConfirmPanel(), "online");
-    cardPanel.add(buildOfflineOrderPanel(), "offline");
+        cardPanel.add(buildOnlineOrderConfirmPanel(), "online");
+        cardPanel.add(buildOfflineOrderPanel(), "offline");
 
-    add(cardPanel, BorderLayout.CENTER);
+        add(cardPanel, BorderLayout.CENTER);
 
-    // Mặc định mở form xác nhận đơn online
-    cardLayout.show(cardPanel, "online");
+        cardLayout.show(cardPanel, "online");
 
-    btnOnline.addActionListener(e -> cardLayout.show(cardPanel, "online"));
-    btnTaiQuay.addActionListener(e -> cardLayout.show(cardPanel, "offline"));
-}
+        btnOnline.addActionListener(e -> cardLayout.show(cardPanel, "online"));
+        btnTaiQuay.addActionListener(e -> cardLayout.show(cardPanel, "offline"));
+    }
 
     private JPanel buildProductSelectionPanel() {
         JPanel panel = new JPanel(new BorderLayout(0, 10));
@@ -157,256 +159,180 @@ public class QuanLyDonHangPanel extends JPanel {
 
         return panel;
     }
+
     private JPanel buildOfflineOrderPanel() {
-    JPanel centerPanel = new JPanel(new BorderLayout(20, 0));
-    centerPanel.setBackground(MAIN_BG);
+        JPanel centerPanel = new JPanel(new BorderLayout(20, 0));
+        centerPanel.setBackground(MAIN_BG);
 
-    centerPanel.add(buildProductSelectionPanel(), BorderLayout.WEST);
-    centerPanel.add(buildCartAndCheckoutPanel(), BorderLayout.CENTER);
+        centerPanel.add(buildProductSelectionPanel(), BorderLayout.WEST);
+        centerPanel.add(buildCartAndCheckoutPanel(), BorderLayout.CENTER);
 
-    return centerPanel;
-}
-    private JPanel buildOnlineOrderConfirmPanel() {
-    JPanel panel = new JPanel(new BorderLayout(0, 10));
-    panel.setBackground(MAIN_BG);
-
-    // ===== Thanh trên: mã nhân viên + nút =====
-    JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-    top.setBackground(MAIN_BG);
-
-    JButton btnLamMoi = new JButton("Làm mới");
-    btnLamMoi.setBackground(BRAND_GOLD);
-    btnLamMoi.setForeground(Color.BLACK);
-
-    JButton btnXacNhan = new JButton("XÁC NHẬN ĐƠN ĐANG CHỌN");
-    btnXacNhan.setBackground(new Color(40, 167, 69));
-    btnXacNhan.setForeground(Color.BLACK);
-    btnXacNhan.setFont(new Font("Segoe UI", Font.BOLD, 13));
-
-    top.add(btnLamMoi);
-    top.add(btnXacNhan);
-
-    panel.add(top, BorderLayout.NORTH);
-
-    // ===== Bảng đơn hàng online =====
-    String[] colsDH = {
-        "Mã đơn", "Mã KH", "Ngày đặt", "Thanh toán", "Tổng tiền", "Trạng thái", "Ghi chú"
-    };
-
-    onlineOrderModel = new DefaultTableModel(colsDH, 0) {
-        @Override
-        public boolean isCellEditable(int row, int col) {
-            return false;
-        }
-    };
-
-    onlineOrderTable = new JTable(onlineOrderModel);
-    onlineOrderTable.setRowHeight(30);
-    onlineOrderTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-
-    // ===== Bảng chi tiết đơn hàng =====
-    String[] colsCT = {
-        "Mã SP", "Tên sản phẩm", "Số lượng", "Đơn giá", "Thành tiền"
-    };
-
-    onlineOrderDetailModel = new DefaultTableModel(colsCT, 0) {
-        @Override
-        public boolean isCellEditable(int row, int col) {
-            return false;
-        }
-    };
-
-    onlineOrderDetailTable = new JTable(onlineOrderDetailModel);
-    onlineOrderDetailTable.setRowHeight(30);
-    onlineOrderDetailTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-
-    JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
-    splitPane.setDividerLocation(300);
-
-    JPanel pnlDonHang = new JPanel(new BorderLayout());
-    pnlDonHang.setBackground(MAIN_BG);
-    pnlDonHang.setBorder(BorderFactory.createTitledBorder("Đơn online chờ xác nhận"));
-    pnlDonHang.add(new JScrollPane(onlineOrderTable), BorderLayout.CENTER);
-
-    JPanel pnlChiTiet = new JPanel(new BorderLayout());
-    pnlChiTiet.setBackground(MAIN_BG);
-    pnlChiTiet.setBorder(BorderFactory.createTitledBorder("Chi tiết đơn hàng đang chọn"));
-    pnlChiTiet.add(new JScrollPane(onlineOrderDetailTable), BorderLayout.CENTER);
-
-    splitPane.setTopComponent(pnlDonHang);
-    splitPane.setBottomComponent(pnlChiTiet);
-
-    panel.add(splitPane, BorderLayout.CENTER);
-
-    // ===== Sự kiện chọn đơn thì load chi tiết =====
-    onlineOrderTable.getSelectionModel().addListSelectionListener(e -> {
-        if (!e.getValueIsAdjusting()) {
-            int row = onlineOrderTable.getSelectedRow();
-            if (row >= 0) {
-                String maDH = onlineOrderTable.getValueAt(row, 0).toString();
-                loadChiTietDonOnline(maDH);
-            }
-        }
-    });
-
-    btnLamMoi.addActionListener(e -> loadDonOnlineChoXacNhan());
-    btnXacNhan.addActionListener(e -> xacNhanDonOnline());
-
-    loadDonOnlineChoXacNhan();
-
-    return panel;
-}
-    private void loadDonOnlineChoXacNhan() {
-    onlineOrderModel.setRowCount(0);
-    onlineOrderDetailModel.setRowCount(0);
-
-    String sql =
-        "SELECT MaDH, MaKH, NgayDat, HinhThucThanhToan, TongTien, TrangThai, GhiChu " +
-        "FROM DONHANG " +
-        "WHERE LoaiDon = 'ONLINE' " +
-        "AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý') " +
-        "ORDER BY NgayDat DESC";
-
-    try (
-        Connection conn = src.database.DatabaseConnection.getConnection();
-        PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery()
-    ) {
-        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
-
-        while (rs.next()) {
-            onlineOrderModel.addRow(new Object[] {
-                rs.getString("MaDH"),
-                rs.getString("MaKH"),
-                rs.getTimestamp("NgayDat") != null
-                    ? sdf.format(rs.getTimestamp("NgayDat"))
-                    : "",
-                rs.getString("HinhThucThanhToan"),
-                currencyVN.format(rs.getDouble("TongTien")),
-                rs.getString("TrangThai"),
-                rs.getString("GhiChu")
-            });
-        }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-        JOptionPane.showMessageDialog(
-            this,
-            "Lỗi tải đơn online: " + e.getMessage(),
-            "Lỗi",
-            JOptionPane.ERROR_MESSAGE
-        );
+        return centerPanel;
     }
-}
-    private void loadChiTietDonOnline(String maDH) {
-    onlineOrderDetailModel.setRowCount(0);
 
-    String sql =
-        "SELECT ct.MaSP, sp.TenSP, ct.SoLuong, ct.DonGia, ct.SoLuong * ct.DonGia AS ThanhTien " +
-        "FROM CHITIET_DONHANG ct " +
-        "JOIN SANPHAM sp ON ct.MaSP = sp.MaSP " +
-        "WHERE ct.MaDH = ?";
+    private JPanel buildOnlineOrderConfirmPanel() {
+        JPanel panel = new JPanel(new BorderLayout(0, 10));
+        panel.setBackground(MAIN_BG);
 
-    try (
-        Connection conn = src.database.DatabaseConnection.getConnection();
-        PreparedStatement ps = conn.prepareStatement(sql)
-    ) {
-        ps.setString(1, maDH);
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        top.setBackground(MAIN_BG);
 
-        try (ResultSet rs = ps.executeQuery()) {
+        JButton btnLamMoi = new JButton("Làm mới");
+        btnLamMoi.setBackground(BRAND_GOLD);
+        btnLamMoi.setForeground(Color.BLACK);
+
+        JButton btnXacNhan = new JButton("XÁC NHẬN ĐƠN ĐANG CHỌN");
+        btnXacNhan.setBackground(new Color(40, 167, 69));
+        btnXacNhan.setForeground(Color.BLACK);
+        btnXacNhan.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+        top.add(btnLamMoi);
+        top.add(btnXacNhan);
+
+        panel.add(top, BorderLayout.NORTH);
+
+        String[] colsDH = {"Mã đơn", "Mã KH", "Ngày đặt", "Thanh toán", "Tổng tiền", "Trạng thái", "Ghi chú"};
+
+        onlineOrderModel = new DefaultTableModel(colsDH, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+
+        onlineOrderTable = new JTable(onlineOrderModel);
+        onlineOrderTable.setRowHeight(30);
+        onlineOrderTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+
+        String[] colsCT = {"Mã SP", "Tên sản phẩm", "Số lượng", "Đơn giá", "Thành tiền"};
+
+        onlineOrderDetailModel = new DefaultTableModel(colsCT, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+
+        onlineOrderDetailTable = new JTable(onlineOrderDetailModel);
+        onlineOrderDetailTable.setRowHeight(30);
+        onlineOrderDetailTable.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+        splitPane.setDividerLocation(300);
+
+        JPanel pnlDonHang = new JPanel(new BorderLayout());
+        pnlDonHang.setBackground(MAIN_BG);
+        pnlDonHang.setBorder(BorderFactory.createTitledBorder("Đơn online chờ xác nhận"));
+        pnlDonHang.add(new JScrollPane(onlineOrderTable), BorderLayout.CENTER);
+
+        JPanel pnlChiTiet = new JPanel(new BorderLayout());
+        pnlChiTiet.setBackground(MAIN_BG);
+        pnlChiTiet.setBorder(BorderFactory.createTitledBorder("Chi tiết đơn hàng đang chọn"));
+        pnlChiTiet.add(new JScrollPane(onlineOrderDetailTable), BorderLayout.CENTER);
+
+        splitPane.setTopComponent(pnlDonHang);
+        splitPane.setBottomComponent(pnlChiTiet);
+
+        panel.add(splitPane, BorderLayout.CENTER);
+
+        onlineOrderTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                int row = onlineOrderTable.getSelectedRow();
+                if (row >= 0) {
+                    String maDH = onlineOrderTable.getValueAt(row, 0).toString();
+                    loadChiTietDonOnline(maDH);
+                }
+            }
+        });
+
+        btnLamMoi.addActionListener(e -> loadDonOnlineChoXacNhan());
+        btnXacNhan.addActionListener(e -> xacNhanDonOnline());
+
+        loadDonOnlineChoXacNhan();
+
+        return panel;
+    }
+
+    private void loadDonOnlineChoXacNhan() {
+        onlineOrderModel.setRowCount(0);
+        onlineOrderDetailModel.setRowCount(0);
+
+        String sql = "SELECT MaDH, MaKH, NgayDat, HinhThucThanhToan, TongTien, TrangThai, GhiChu " +
+                     "FROM DONHANG " +
+                     "WHERE LoaiDon = 'ONLINE' " +
+                     "AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý') " +
+                     "ORDER BY NgayDat DESC";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            
+            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm");
+
             while (rs.next()) {
-                onlineOrderDetailModel.addRow(new Object[] {
-                    rs.getString("MaSP"),
-                    rs.getString("TenSP"),
-                    rs.getInt("SoLuong"),
-                    currencyVN.format(rs.getDouble("DonGia")),
-                    currencyVN.format(rs.getDouble("ThanhTien"))
+                onlineOrderModel.addRow(new Object[] {
+                    rs.getString("MaDH"), rs.getString("MaKH"),
+                    rs.getTimestamp("NgayDat") != null ? sdf.format(rs.getTimestamp("NgayDat")) : "",
+                    rs.getString("HinhThucThanhToan"), currencyVN.format(rs.getDouble("TongTien")),
+                    rs.getString("TrangThai"), rs.getString("GhiChu")
                 });
             }
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Lỗi tải đơn online: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
-
-    } catch (Exception e) {
-        e.printStackTrace();
-        JOptionPane.showMessageDialog(
-            this,
-            "Lỗi tải chi tiết đơn online: " + e.getMessage(),
-            "Lỗi",
-            JOptionPane.ERROR_MESSAGE
-        );
     }
-}
+
+    private void loadChiTietDonOnline(String maDH) {
+        onlineOrderDetailModel.setRowCount(0);
+
+        String sql = "SELECT ct.MaSP, sp.TenSP, ct.SoLuong, ct.DonGia, ct.SoLuong * ct.DonGia AS ThanhTien " +
+                     "FROM CHITIET_DONHANG ct " +
+                     "JOIN SANPHAM sp ON ct.MaSP = sp.MaSP " +
+                     "WHERE ct.MaDH = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, maDH);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    onlineOrderDetailModel.addRow(new Object[] {
+                        rs.getString("MaSP"), rs.getString("TenSP"), rs.getInt("SoLuong"),
+                        currencyVN.format(rs.getDouble("DonGia")), currencyVN.format(rs.getDouble("ThanhTien"))
+                    });
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Lỗi tải chi tiết đơn online: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void xacNhanDonOnline() {
-    int row = onlineOrderTable.getSelectedRow();
-
-    if (row < 0) {
-        JOptionPane.showMessageDialog(this, "Vui lòng chọn một đơn hàng online cần xác nhận!");
-        return;
-    }
-
-    String maDH = onlineOrderTable.getValueAt(row, 0).toString();
-
-    int confirm = JOptionPane.showConfirmDialog(
-        this,
-        "Bạn có chắc muốn xác nhận đơn hàng [" + maDH + "] không?\n" +
-        "Sau khi xác nhận, khách hàng sẽ thấy trạng thái là 'Đã xác nhận'.",
-        "Xác nhận đơn online",
-        JOptionPane.YES_NO_OPTION
-    );
-
-    if (confirm != JOptionPane.YES_OPTION) {
-        return;
-    }
-
-    String sql =
-        "UPDATE DONHANG " +
-        "SET TrangThai = 'Đã xác nhận' " +
-        "WHERE MaDH = ? " +
-        "AND LoaiDon = 'ONLINE' " +
-        "AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý')";
-
-    try (
-        Connection conn = src.database.DatabaseConnection.getConnection();
-        PreparedStatement ps = conn.prepareStatement(sql)
-    ) {
-        ps.setString(1, maDH);
-
-        int rows = ps.executeUpdate();
-
-        if (rows > 0) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Xác nhận đơn hàng thành công!\nKhách hàng sẽ thấy trạng thái mới trong Lịch sử đơn hàng."
-            );
-
-            loadDonOnlineChoXacNhan();
-        } else {
-            JOptionPane.showMessageDialog(
-                this,
-                "Không thể xác nhận đơn hàng.\nCó thể đơn đã bị hủy hoặc đã được xử lý trước đó.",
-                "Thông báo",
-                JOptionPane.WARNING_MESSAGE
-            );
-
-            loadDonOnlineChoXacNhan();
+        int row = onlineOrderTable.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn một đơn hàng online cần xác nhận!");
+            return;
         }
 
-    } catch (Exception e) {
-        e.printStackTrace();
-        JOptionPane.showMessageDialog(
-            this,
-            "Lỗi xác nhận đơn online: " + e.getMessage(),
-            "Lỗi",
-            JOptionPane.ERROR_MESSAGE
-        );
+        String maDH = onlineOrderTable.getValueAt(row, 0).toString();
+
+        if (JOptionPane.showConfirmDialog(this, "Bạn có chắc muốn xác nhận đơn hàng [" + maDH + "] không?", 
+            "Xác nhận đơn online", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+
+        String sql = "UPDATE DONHANG SET TrangThai = 'Đã xác nhận' WHERE MaDH = ? AND LoaiDon = 'ONLINE' AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý')";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, maDH);
+            if (ps.executeUpdate() > 0) {
+                JOptionPane.showMessageDialog(this, "Xác nhận đơn hàng thành công!");
+            } else {
+                JOptionPane.showMessageDialog(this, "Không thể xác nhận đơn hàng.", "Thông báo", JOptionPane.WARNING_MESSAGE);
+            }
+            loadDonOnlineChoXacNhan();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
-}
 
     private void timKiemSanPham() {
         String key = txtTimKiem.getText().trim();
-        if(key.isEmpty()) { 
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập mã hoặc tên SP!"); 
-            return; 
-        }
+        if(key.isEmpty()) { JOptionPane.showMessageDialog(this, "Vui lòng nhập mã hoặc tên SP!"); return; }
 
         pnlSearchResults.removeAll();
         try {
@@ -466,26 +392,19 @@ public class QuanLyDonHangPanel extends JPanel {
         
         JLabel lblTen = new JLabel(sp.getTenSP() + " (" + sp.getMaSP() + ")");
         lblTen.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        
         JLabel lblGia = new JLabel("Giá: " + currencyVN.format(sp.getGiaBan()));
         lblGia.setForeground(Color.RED);
-        
         JLabel lblChiTiet = new JLabel("Size: " + sp.getKichCo() + " | Màu: " + sp.getMauSac());
         lblChiTiet.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblChiTiet.setForeground(Color.DARK_GRAY);
-
         JLabel lblTonKho = new JLabel("Tồn kho: " + sp.getSoLuongTon());
         lblTonKho.setFont(new Font("Segoe UI", Font.ITALIC, 12));
 
-        pnlInfo.add(lblTen);
-        pnlInfo.add(lblGia);
-        pnlInfo.add(lblChiTiet);
-        pnlInfo.add(lblTonKho);
+        pnlInfo.add(lblTen); pnlInfo.add(lblGia); pnlInfo.add(lblChiTiet); pnlInfo.add(lblTonKho);
         card.add(pnlInfo, BorderLayout.CENTER);
 
         JPanel pnlAction = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         pnlAction.setBackground(ROW_WHITE);
-        
         pnlAction.add(new JLabel("SL:"));
         
         SpinnerNumberModel spinnerModel = new SpinnerNumberModel(1, 1, sp.getSoLuongTon() > 0 ? sp.getSoLuongTon() : 1, 1);
@@ -505,8 +424,6 @@ public class QuanLyDonHangPanel extends JPanel {
             }
 
             String tenSpCoChiTiet = sp.getTenSP() + " (Size: " + sp.getKichCo() + " - Màu: " + sp.getMauSac() + ")";
-
-            // Khắc phục lỗi trùng lặp mã sản phẩm làm sập Transaction chi tiết hóa đơn
             boolean daTonTai = false;
             for (int i = 0; i < cartTableModel.getRowCount(); i++) {
                 if (cartTableModel.getValueAt(i, 0).toString().equals(sp.getMaSP())) {
@@ -518,17 +435,13 @@ public class QuanLyDonHangPanel extends JPanel {
                     }
                     cartTableModel.setValueAt(slMoi, i, 3);
                     cartTableModel.setValueAt(sp.getGiaBan() * slMoi, i, 4);
-                    daTonTai = true;
-                    break;
+                    daTonTai = true; break;
                 }
             }
 
             if (!daTonTai) {
-                cartTableModel.addRow(new Object[]{ 
-                    sp.getMaSP(), tenSpCoChiTiet, sp.getGiaBan(), soLuongMua, sp.getGiaBan() * soLuongMua 
-                });
+                cartTableModel.addRow(new Object[]{ sp.getMaSP(), tenSpCoChiTiet, sp.getGiaBan(), soLuongMua, sp.getGiaBan() * soLuongMua });
             }
-            
             capNhatTongTien();
 
             int tonKhoMoi = sp.getSoLuongTon() - soLuongMua;
@@ -538,36 +451,15 @@ public class QuanLyDonHangPanel extends JPanel {
             if(tonKhoMoi == 0) spinnerModel.setValue(0);
         });
 
-        // ==============================================================
-        // BẢO VỆ CHUỖI VÀ ÉP TRIM() ĐỂ LOẠI BỎ KHOẢNG TRẮNG CỦA ORACLE
-        // ==============================================================
         String trangThai = sp.getTrangThai() != null ? sp.getTrangThai().trim() : "";
-        
-        boolean isNgungBan = trangThai.equalsIgnoreCase("Hết bán") || 
-                             trangThai.equalsIgnoreCase("Ngừng bán") || 
-                             trangThai.equalsIgnoreCase("AN");
-
-        if (isNgungBan) {
-            // 1. Nếu sản phẩm đã bị ngừng bán/hết bán
-            btnAdd.setEnabled(false);
-            btnAdd.setText("Ngừng bán");
-            btnAdd.setBackground(Color.GRAY);
-            spnSoLuong.setEnabled(false); // Khóa luôn ô chọn số lượng
-            lblTen.setText(lblTen.getText() + " [NGỪNG BÁN]"); // Cảnh báo đỏ lên tên SP
-            lblTen.setForeground(Color.RED);
-            
+        if (trangThai.equalsIgnoreCase("Hết bán") || trangThai.equalsIgnoreCase("Ngừng bán") || trangThai.equalsIgnoreCase("AN")) {
+            btnAdd.setEnabled(false); btnAdd.setText("Ngừng bán"); btnAdd.setBackground(Color.GRAY); spnSoLuong.setEnabled(false); 
+            lblTen.setText(lblTen.getText() + " [NGỪNG BÁN]"); lblTen.setForeground(Color.RED);
         } else if (sp.getSoLuongTon() <= 0) {
-            // 2. Nếu sản phẩm vẫn đang bán nhưng lỡ hết hàng trong kho
-            btnAdd.setEnabled(false);
-            btnAdd.setText("Hết hàng");
-            btnAdd.setBackground(Color.GRAY);
-            spnSoLuong.setEnabled(false);
+            btnAdd.setEnabled(false); btnAdd.setText("Hết hàng"); btnAdd.setBackground(Color.GRAY); spnSoLuong.setEnabled(false);
         }
-        // ==============================================================
 
-        pnlAction.add(spnSoLuong);
-        pnlAction.add(btnAdd);
-        
+        pnlAction.add(spnSoLuong); pnlAction.add(btnAdd);
         card.add(pnlAction, BorderLayout.SOUTH);
 
         return card;
@@ -609,13 +501,13 @@ public class QuanLyDonHangPanel extends JPanel {
         JPanel pnlBottom = new JPanel(new GridLayout(1, 2, 20, 0));
         pnlBottom.setBackground(MAIN_BG);
         
-        JPanel actionPanel = new JPanel(new GridLayout(4, 1, 0, 10));
+        // TĂNG LÊN 5 DÒNG ĐỂ CHỨA THÊM PHƯƠNG THỨC THANH TOÁN
+        JPanel actionPanel = new JPanel(new GridLayout(5, 1, 0, 10));
         actionPanel.setBackground(MAIN_BG);
 
         // 1. NHÂN VIÊN
         JPanel nvPanel = new JPanel(new BorderLayout(5, 0));
         txtMaNV = new JTextField();
-        txtMaNV.setToolTipText("Nhập mã nhân viên bán hàng");
         nvPanel.add(new JLabel("Mã NV: "), BorderLayout.WEST);
         nvPanel.add(txtMaNV, BorderLayout.CENTER);
 
@@ -642,7 +534,6 @@ public class QuanLyDonHangPanel extends JPanel {
         // 4. ĐIỂM TÍCH LŨY
         JPanel diemPanel = new JPanel(new BorderLayout(5, 0));
         txtDiemSuDung = new JTextField();
-        txtDiemSuDung.setToolTipText("Nhập số điểm cần dùng (Bội số của 10)");
         JButton btnDungDiem = new JButton("Dùng Điểm");
         btnDungDiem.setBackground(BRAND_GOLD);
         diemPanel.add(new JLabel("Dùng điểm:"), BorderLayout.WEST);
@@ -650,10 +541,17 @@ public class QuanLyDonHangPanel extends JPanel {
         diemPanel.add(btnDungDiem, BorderLayout.EAST);
         btnDungDiem.addActionListener(e -> apDungDiemTichLuy());
 
+        // 5. THÊM MỚI: PHƯƠNG THỨC THANH TOÁN
+        JPanel paymentPanel = new JPanel(new BorderLayout(5, 0));
+        cmbPhuongThuc = new JComboBox<>(new String[]{"Tiền mặt", "Chuyển khoản", "Quẹt thẻ POS"});
+        paymentPanel.add(new JLabel("Thanh toán: "), BorderLayout.WEST);
+        paymentPanel.add(cmbPhuongThuc, BorderLayout.CENTER);
+
         actionPanel.add(nvPanel);
         actionPanel.add(memberPanel);
         actionPanel.add(promoPanel);
         actionPanel.add(diemPanel);
+        actionPanel.add(paymentPanel); // Đưa vào form
 
         JPanel totalPanel = new JPanel(new GridLayout(5, 1, 0, 5));
         totalPanel.setBackground(ROW_WHITE);
@@ -687,77 +585,34 @@ public class QuanLyDonHangPanel extends JPanel {
         return panel;
     }
 
-    // Khắc phục hoàn toàn lỗi Unhandled exception type Exception
-   private void xuLyTimKhachHang() {
+    private void xuLyTimKhachHang() {
         try {
-            // Loại bỏ TOÀN BỘ khoảng trắng (kể cả ở giữa) người dùng nhập vào
             String sdt = txtSdtKhachHang.getText().replaceAll("\\s+", ""); 
-            
             if (sdt.isEmpty()) {
-                currentMaKH = null;
-                currentDiemTichLuy = 0;
-                diemSuDungHopLe = 0;
-                JOptionPane.showMessageDialog(this, "Khách hàng không tích điểm (Vãng lai).");
-                capNhatTongTien();
-                return;
+                currentMaKH = null; currentDiemTichLuy = 0; diemSuDungHopLe = 0; capNhatTongTien(); return;
             }
 
             KhachHangDAO khDAO = new KhachHangDAO();
             List<KhachHang> dsKhachHang = khDAO.getAllKhachHang();
             KhachHang kh = null;
             
-            System.out.println("=== DANH SÁCH SĐT ĐANG CÓ TRONG DATABASE ===");
             for (KhachHang k : dsKhachHang) {
-                if (k.getSdt() != null) {
-                    // Loại bỏ TOÀN BỘ khoảng trắng (kể cả ở giữa) từ Database
-                    String sdtDB = k.getSdt().replaceAll("\\s+", ""); 
-                    System.out.println("DB có: [" + sdtDB + "] --- Bạn nhập: [" + sdt + "]");
-                    
-                    if (sdtDB.equals(sdt)) {
-                        kh = k;
-                        break; 
-                    }
-                }
+                if (k.getSdt() != null && k.getSdt().replaceAll("\\s+", "").equals(sdt)) { kh = k; break; }
             }
-            System.out.println("============================================");
             
             if (kh != null) {
-                currentMaKH = kh.getMaKH();
-                currentDiemTichLuy = kh.getDiemTichLuy();
+                currentMaKH = kh.getMaKH(); currentDiemTichLuy = kh.getDiemTichLuy();
                 JOptionPane.showMessageDialog(this, "Đã tìm thấy khách quen: " + kh.getTenKH() + "\nĐiểm hiện có: " + currentDiemTichLuy + " điểm");
             } else {
                 JTextField txtTenKH = new JTextField();
                 Object[] msg = { "SĐT:", new JTextField(sdt){{setEditable(false);}}, "Tên KH:", txtTenKH };
                 
-                if (JOptionPane.showConfirmDialog(this, msg, "Đăng Ký KH (Lần đầu)", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                    
-                    String tenKH = txtTenKH.getText().trim();
-                    if (tenKH.isEmpty()) {
-                        JOptionPane.showMessageDialog(this, "Tên khách hàng không được để trống!", "Cảnh báo", JOptionPane.WARNING_MESSAGE);
-                        return;
-                    }
-
-                    KhachHang newKH = new KhachHang(null, tenKH, sdt, 0, "", "");
-                    
-                    try {
-                        if (khDAO.themKhachHang(newKH)) {
-                            List<KhachHang> dsMoi = khDAO.getAllKhachHang();
-                            for (KhachHang k : dsMoi) {
-                                if (k.getSdt() != null && k.getSdt().replaceAll("\\s+", "").equals(sdt)) {
-                                    currentMaKH = k.getMaKH(); 
-                                    currentDiemTichLuy = k.getDiemTichLuy();
-                                    diemSuDungHopLe = 0;
-                                    JOptionPane.showMessageDialog(this, "Đăng ký thành công!\nMã số khách hàng cấp mới: " + currentMaKH);
-                                    break;
-                                }
-                            }
-                        }
-                    } catch (Exception ex) {
-                        String errorMsg = ex.getMessage();
-                        if (errorMsg != null && (errorMsg.contains("20011") || errorMsg.contains("tồn tại"))) {
-                            JOptionPane.showMessageDialog(this, "Lỗi: Số điện thoại này đã tồn tại trên hệ thống!", "Trùng lặp dữ liệu", JOptionPane.ERROR_MESSAGE);
-                        } else {
-                            JOptionPane.showMessageDialog(this, "Lỗi hệ thống Oracle khi thêm: " + errorMsg, "Lỗi SQL", JOptionPane.ERROR_MESSAGE);
+                if (JOptionPane.showConfirmDialog(this, msg, "Đăng Ký KH", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                    KhachHang newKH = new KhachHang(null, txtTenKH.getText().trim(), sdt, 0, "", "");
+                    khDAO.themKhachHang(newKH);
+                    for (KhachHang k : khDAO.getAllKhachHang()) {
+                        if (k.getSdt() != null && k.getSdt().replaceAll("\\s+", "").equals(sdt)) {
+                            currentMaKH = k.getMaKH(); currentDiemTichLuy = k.getDiemTichLuy(); diemSuDungHopLe = 0; break;
                         }
                     }
                 } else {
@@ -765,154 +620,73 @@ public class QuanLyDonHangPanel extends JPanel {
                 }
             }
             capNhatTongTien();
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Hệ thống gặp sự cố: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
+        } catch (Exception e) { e.printStackTrace(); }
     }
-    // Bảo vệ bằng khối try-catch tránh crash ngầm từ luồng CSDL Khuyến mãi
-    // 1. VIẾT LẠI HÀM ÁP DỤNG KHUYẾN MÃI
+
     private void apDungKhuyenMai() {
         String maKM = txtKhuyenMai.getText().trim();
-        if(maKM.isEmpty()) { 
-            khuyenMaiDangApDung = null; 
-            tienGiamGiaKM = 0;
-            capNhatTongTien(); 
-            return; 
-        }
+        if(maKM.isEmpty()) { khuyenMaiDangApDung = null; tienGiamGiaKM = 0; capNhatTongTien(); return; }
 
-        // Tính tổng tiền giỏ hàng trước khi đẩy xuống DB kiểm tra
         double tongTienHienTai = 0;
-        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
-            tongTienHienTai += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
-        }
-
-        if (tongTienHienTai == 0) {
-            JOptionPane.showMessageDialog(this, "Giỏ hàng trống! Vui lòng chọn sản phẩm trước.", "Lưu ý", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
+        for (int i = 0; i < cartTableModel.getRowCount(); i++) tongTienHienTai += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
+        if (tongTienHienTai == 0) { JOptionPane.showMessageDialog(this, "Giỏ hàng trống!"); return; }
 
         try {
             KhuyenMaiDAO dao = new KhuyenMaiDAO();
-            // Đẩy xuống Oracle gọi Procedure xử lý
             Object[] ketQua = dao.apDungKhuyenMaiPROC(maKM, tongTienHienTai);
-            String thongBao = (String) ketQua[0];
-            double tienDuocGiam = (Double) ketQua[1];
-
-            if ("SUCCESS".equals(thongBao)) {
-                // Thành công: Tạo một object KhuyenMai ảo để lưu vết
-                khuyenMaiDangApDung = new KhuyenMai();
-                khuyenMaiDangApDung.setMaKM(maKM);
-                tienGiamGiaKM = tienDuocGiam; 
-                JOptionPane.showMessageDialog(this, "Áp dụng thành công! Được giảm: " + currencyVN.format(tienDuocGiam));
+            if ("SUCCESS".equals(ketQua[0])) {
+                khuyenMaiDangApDung = new KhuyenMai(); khuyenMaiDangApDung.setMaKM(maKM);
+                tienGiamGiaKM = (Double) ketQua[1]; 
+                JOptionPane.showMessageDialog(this, "Áp dụng thành công! Được giảm: " + currencyVN.format(tienGiamGiaKM));
             } else {
-                // Thất bại (hết hạn, không đủ điều kiện...)
-                khuyenMaiDangApDung = null;
-                tienGiamGiaKM = 0;
-                txtKhuyenMai.setText("");
-                JOptionPane.showMessageDialog(this, thongBao, "Từ chối áp dụng", JOptionPane.ERROR_MESSAGE);
+                khuyenMaiDangApDung = null; tienGiamGiaKM = 0; txtKhuyenMai.setText("");
+                JOptionPane.showMessageDialog(this, ketQua[0], "Lỗi", JOptionPane.ERROR_MESSAGE);
             }
-            capNhatTongTien(); // Cập nhật lại giao diện
-        } catch (Exception e) {
-            e.printStackTrace();
-            JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL khi tính Khuyến mãi: " + e.getMessage(), "Lỗi Hệ Thống", JOptionPane.ERROR_MESSAGE);
-        }
+            capNhatTongTien();
+        } catch (Exception e) { e.printStackTrace(); }
     }
 
-    // 2. SỬA LẠI HÀM CẬP NHẬT TỔNG TIỀN
     private void capNhatTongTien() {
         tongTien = 0; 
-        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
-            tongTien += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
-        }
+        for (int i = 0; i < cartTableModel.getRowCount(); i++) tongTien += (Double) cartTableModel.getValueAt(i, 2) * (Integer) cartTableModel.getValueAt(i, 3);
 
-        // Nếu giỏ hàng thay đổi (nhân viên tăng giảm số lượng SP), tự động gọi lại Procedure để cập nhật tiền giảm!
         if (khuyenMaiDangApDung != null && tongTien > 0) {
             try {
-                KhuyenMaiDAO dao = new KhuyenMaiDAO();
-                Object[] ketQua = dao.apDungKhuyenMaiPROC(khuyenMaiDangApDung.getMaKM(), tongTien);
-                String thongBao = (String) ketQua[0];
-                
-                if ("SUCCESS".equals(thongBao)) {
-                    tienGiamGiaKM = (Double) ketQua[1]; // Lấy mức giảm giá mới nhất
-                } else {
-                    // Xóa mã KM nếu tổng tiền bị tụt xuống dưới mức tối thiểu
-                    khuyenMaiDangApDung = null;
-                    tienGiamGiaKM = 0;
-                    txtKhuyenMai.setText("");
-                    JOptionPane.showMessageDialog(this, "Do giỏ hàng thay đổi nên mã KM bị gỡ: " + thongBao, "Gỡ mã Khuyến Mãi", JOptionPane.WARNING_MESSAGE);
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        } else {
-            tienGiamGiaKM = 0;
-        }
+                Object[] ketQua = new KhuyenMaiDAO().apDungKhuyenMaiPROC(khuyenMaiDangApDung.getMaKM(), tongTien);
+                if ("SUCCESS".equals(ketQua[0])) tienGiamGiaKM = (Double) ketQua[1];
+                else { khuyenMaiDangApDung = null; tienGiamGiaKM = 0; txtKhuyenMai.setText(""); }
+            } catch (Exception e) { e.printStackTrace(); }
+        } else tienGiamGiaKM = 0;
         
         tienGiamTuDiem = diemSuDungHopLe * 10;
-        
         double tongGiamGiaCacLoai = tienGiamGiaKM + tienGiamTuDiem;
         double thanhToan = Math.max(0, tongTien - tongGiamGiaCacLoai);
-        
-        if (currentMaKH != null) {
-            diemThuong = (int) (thanhToan / 1000);
-        } else {
-            diemThuong = 0; 
-        }
+        diemThuong = (currentMaKH != null) ? (int) (thanhToan / 1000) : 0;
 
         lblTongTien.setText("Tổng tiền: " + currencyVN.format(tongTien));
         lblGiamGia.setText("Giảm giá: -" + currencyVN.format(tongGiamGiaCacLoai));
         lblThanhTien.setText("THANH TOÁN: " + currencyVN.format(thanhToan));
         lblDiemThuong.setText("Điểm cộng sau HĐ: +" + diemThuong);
     }
+
     private void apDungDiemTichLuy() {
-        if (currentMaKH == null) {
-            JOptionPane.showMessageDialog(this, "Vui lòng tìm Khách hàng trước khi sử dụng điểm!");
-            return;
-        }
-        if (currentDiemTichLuy == 0) {
-            JOptionPane.showMessageDialog(this, "Khách hàng hiện chưa có điểm tích lũy!");
-            return;
-        }
-        
+        if (currentMaKH == null) { JOptionPane.showMessageDialog(this, "Vui lòng tìm Khách hàng trước!"); return; }
         String inputDiem = txtDiemSuDung.getText().trim();
-        if (inputDiem.isEmpty()) {
-            diemSuDungHopLe = 0; 
-            capNhatTongTien(); 
-            return; 
-        }
+        if (inputDiem.isEmpty()) { diemSuDungHopLe = 0; capNhatTongTien(); return; }
 
         try {
             int diemNhap = Integer.parseInt(inputDiem);
-            if (diemNhap < 0) throw new NumberFormatException();
-            
-            if (diemNhap > currentDiemTichLuy) {
-                JOptionPane.showMessageDialog(this, "Khách hàng chỉ có " + currentDiemTichLuy + " điểm, không đủ số dư!");
-                return;
-            }
-            if (diemNhap % 10 != 0) {
-                JOptionPane.showMessageDialog(this, "Số điểm sử dụng phải là BỘI SỐ CỦA 10\nVí dụ: 10, 20, 30...");
-                return;
-            }
-            
-            diemSuDungHopLe = diemNhap;
-            JOptionPane.showMessageDialog(this, "Áp dụng thành công " + diemNhap + " điểm.");
-            capNhatTongTien();
-            
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập số điểm hợp lệ!");
-        }
+            if (diemNhap > currentDiemTichLuy) { JOptionPane.showMessageDialog(this, "Không đủ điểm!"); return; }
+            if (diemNhap % 10 != 0) { JOptionPane.showMessageDialog(this, "Điểm phải là bội số của 10!"); return; }
+            diemSuDungHopLe = diemNhap; capNhatTongTien();
+        } catch (NumberFormatException e) { JOptionPane.showMessageDialog(this, "Lỗi nhập số!"); }
     }
 
-    
     private void xuLyThanhToan() {
         if (cartTableModel.getRowCount() == 0) { JOptionPane.showMessageDialog(this, "Giỏ hàng trống!"); return; }
 
         String inputMaNV = txtMaNV.getText().trim();
-        if (inputMaNV.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập Mã Nhân Viên trước khi thanh toán!");
-            return;
-        }
+        if (inputMaNV.isEmpty()) { JOptionPane.showMessageDialog(this, "Vui lòng nhập Mã Nhân Viên!"); return; }
 
         double tongGiam = tienGiamGiaKM + tienGiamTuDiem;
         double thanhToanCuoi = Math.max(0, tongTien - tongGiam);
@@ -923,7 +697,9 @@ public class QuanLyDonHangPanel extends JPanel {
         dh.setMaNV(inputMaNV); 
         dh.setMaGiamGia(khuyenMaiDangApDung != null ? khuyenMaiDangApDung.getMaKM() : null);
         dh.setTongTien(thanhToanCuoi);
-        dh.setHinhThucThanhToan("Tiền mặt");
+        
+        // Lấy phương thức thanh toán từ ComboBox
+        dh.setHinhThucThanhToan(cmbPhuongThuc.getSelectedItem().toString());
         
         dh.setDiemThuong(diemThuong);
         dh.setDiemSuDung(diemSuDungHopLe);
@@ -943,7 +719,8 @@ public class QuanLyDonHangPanel extends JPanel {
         if (JOptionPane.showConfirmDialog(this, scrollPane, "XÁC NHẬN HÓA ĐƠN", JOptionPane.YES_NO_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.YES_OPTION) {
             try {
                 if(new DonHangDAO().taoDonHangTaiQuay(dh, dsCTDH)) {
-                    xuatFilePDF(taoChuoiHoadonText(dh), dh.getMaDH());
+                    // Truyền object dh vào thẳng hàm vẽ PDF
+                    xuatFilePDF(dh);
                     
                     cartTableModel.setRowCount(0); 
                     pnlSearchResults.removeAll(); pnlSearchResults.revalidate(); pnlSearchResults.repaint();
@@ -955,12 +732,9 @@ public class QuanLyDonHangPanel extends JPanel {
                     
                     JOptionPane.showMessageDialog(this, "Lưu dữ liệu và Xuất Hóa đơn thành công!");
                 } else {
-                    JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL! Vui lòng kiểm tra xem Mã NV có thực sự tồn tại chưa.");
+                    JOptionPane.showMessageDialog(this, "Lỗi kết nối CSDL!");
                 }
-            } catch (Exception e) {
-                e.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Lỗi bất ngờ khi gọi tầng DAO xử lý hóa đơn: " + e.getMessage(), "Lỗi xử lý", JOptionPane.ERROR_MESSAGE);
-            }
+            } catch (Exception e) { e.printStackTrace(); }
         }
     }
 
@@ -973,7 +747,10 @@ public class QuanLyDonHangPanel extends JPanel {
         sb.append("<p style='font-size: 13px;'><b>Mã đơn:</b> ").append(dh.getMaDH()).append("<br>");
         sb.append("<b>Mã thu ngân:</b> ").append(dh.getMaNV()).append("<br>");
         sb.append("<b>Ngày:</b> ").append(new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date())).append("<br>");
-        sb.append("<b>Khách:</b> ").append(dh.getMaKH() != null ? dh.getMaKH() : "Khách vãng lai").append("</p>");
+        sb.append("<b>Khách:</b> ").append(dh.getMaKH() != null ? dh.getMaKH() : "Khách vãng lai").append("<br>");
+        
+        // Thêm hình thức thanh toán vào bản xem trước
+        sb.append("<b>Thanh toán:</b> ").append(dh.getHinhThucThanhToan()).append("</p>");
         
         sb.append("<table width='100%' style='border-collapse: collapse; margin-top: 10px; font-size: 13px;'>");
         sb.append("<tr style='background-color: #f9f9f9; border-bottom: 2px solid #ddd;'>");
@@ -1008,35 +785,117 @@ public class QuanLyDonHangPanel extends JPanel {
         return sb.toString();
     }
 
-    private String taoChuoiHoadonText(DonHang dh) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("============= BEAUTY SHOP =============\n");
-        sb.append("Mã ĐH: ").append(dh.getMaDH()).append("\nNgày: ").append(new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date())).append("\n");
-        sb.append("Thu Ngân: ").append(dh.getMaNV()).append("\n");
-        sb.append("Khách Hàng: ").append(dh.getMaKH() != null ? dh.getMaKH() : "Khách Vãng Lai").append("\n");
-        sb.append("---------------------------------------\n");
-        for (int i = 0; i < cartTableModel.getRowCount(); i++) {
-            sb.append(cartTableModel.getValueAt(i, 1)).append("\n  SL: ").append(cartTableModel.getValueAt(i, 3))
-              .append(" - ").append(currencyVN.format(cartTableModel.getValueAt(i, 4))).append("\n");
-        }
-        
-        double tongGiam = tienGiamGiaKM + tienGiamTuDiem;
-        sb.append("---------------------------------------\nTổng tiền: ").append(currencyVN.format(tongTien))
-          .append("\nGiảm: -").append(currencyVN.format(tongGiam)).append("\nTHANH TOÁN: ").append(currencyVN.format(dh.getTongTien())).append("\n");
-        
-        if (dh.getMaKH() != null) {
-             sb.append("\n(Dùng: -").append(dh.getDiemSuDung()).append(" diem | Cong: +").append(dh.getDiemThuong()).append(" diem)\n");
-        }
-        return sb.toString();
-    }
-
-    private void xuatFilePDF(String noidung, String maDH) {
+    // =========================================================
+    // HÀM XUẤT PDF CHUYÊN NGHIỆP DÙNG BẢNG (TABLE) VÀ FONT ARIAL
+    // =========================================================
+    private void xuatFilePDF(DonHang dh) {
         try {
-            JFileChooser fc = new JFileChooser(); fc.setSelectedFile(new File("HoaDon_" + maDH + ".pdf"));
+            JFileChooser fc = new JFileChooser(); 
+            fc.setSelectedFile(new File("HoaDon_" + dh.getMaDH() + ".pdf"));
+            
             if (fc.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-                Document doc = new Document(); PdfWriter.getInstance(doc, new FileOutputStream(fc.getSelectedFile()));
-                doc.open(); doc.add(new Paragraph(noidung, FontFactory.getFont(FontFactory.COURIER, 12))); doc.close();
+                Document doc = new Document(); 
+                PdfWriter.getInstance(doc, new FileOutputStream(fc.getSelectedFile()));
+                doc.open(); 
+                
+                // =======================================================
+                // THÊM LOGO VÀO ĐỈNH HÓA ĐƠN
+                // =======================================================
+                try {
+                    // Đường dẫn tới file logo của bạn (sửa lại cho đúng thư mục dự án)
+                    String logoPath = "src/product_images/logo_beauty.png"; 
+                    
+                    // Gọi class Image của riêng iTextPDF để tránh lỗi đụng độ với java.awt
+                    com.itextpdf.text.Image imgLogo = com.itextpdf.text.Image.getInstance(logoPath);
+                    
+                    // Ép kích thước logo thu nhỏ lại cho vừa vặn (khoảng 120x120 pixel)
+                    imgLogo.scaleToFit(130, 130); 
+                    
+                    // Căn giữa tờ giấy
+                    imgLogo.setAlignment(Element.ALIGN_CENTER); 
+                    
+                    // Dán logo vào tài liệu
+                    doc.add(imgLogo); 
+                } catch (Exception e) {
+                    System.out.println("Không tìm thấy ảnh logo, bỏ qua bước dán logo.");
+                }
+                // =======================================================
+
+                // 1. TẢI FONT ARIAL TỪ WINDOWS ĐỂ FIX LỖI TIẾNG VIỆT
+                BaseFont bf = BaseFont.createFont("C:\\Windows\\Fonts\\arial.ttf", BaseFont.IDENTITY_H, BaseFont.EMBEDDED);
+                com.itextpdf.text.Font fontTitle = new com.itextpdf.text.Font(bf, 18, com.itextpdf.text.Font.BOLD);
+                com.itextpdf.text.Font fontBold = new com.itextpdf.text.Font(bf, 12, com.itextpdf.text.Font.BOLD);
+                com.itextpdf.text.Font fontNormal = new com.itextpdf.text.Font(bf, 12, com.itextpdf.text.Font.NORMAL);
+
+                // 2. HEADER
+
+                Paragraph subTitle = new Paragraph("HÓA ĐƠN BÁN HÀNG", fontNormal);
+                subTitle.setAlignment(Element.ALIGN_CENTER);
+                doc.add(subTitle);
+                doc.add(new Paragraph(" ")); 
+                doc.add(new Paragraph("------------------------------------------------------", fontNormal));
+
+                // 3. THÔNG TIN ĐƠN
+                doc.add(new Paragraph("Mã đơn: " + dh.getMaDH(), fontNormal));
+                doc.add(new Paragraph("Nhân viên: " + dh.getMaNV(), fontNormal));
+                doc.add(new Paragraph("Ngày: " + new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date()), fontNormal));
+                doc.add(new Paragraph("Khách hàng: " + (dh.getMaKH() != null ? dh.getMaKH() : "Khách vãng lai"), fontNormal));
+                doc.add(new Paragraph("Thanh toán bằng: " + dh.getHinhThucThanhToan(), fontNormal)); // Thêm phương thức thanh toán
+                doc.add(new Paragraph(" "));
+
+                // 4. BẢNG CHI TIẾT (Chia làm 3 cột: Tên SP (rộng), SL (nhỏ), Thành tiền (vừa))
+                PdfPTable table = new PdfPTable(3); 
+                table.setWidthPercentage(100);
+                table.setWidths(new float[]{5f, 1f, 3f});
+
+                // Tiêu đề cột
+                PdfPCell cell1 = new PdfPCell(new Paragraph("Sản phẩm", fontBold));
+                PdfPCell cell2 = new PdfPCell(new Paragraph("SL", fontBold)); 
+                cell2.setHorizontalAlignment(Element.ALIGN_CENTER);
+                PdfPCell cell3 = new PdfPCell(new Paragraph("Thành tiền", fontBold)); 
+                cell3.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                
+                table.addCell(cell1); table.addCell(cell2); table.addCell(cell3);
+
+                // Điền dữ liệu từ giỏ hàng vào PDF
+                for (int i = 0; i < cartTableModel.getRowCount(); i++) {
+                    table.addCell(new Paragraph(cartTableModel.getValueAt(i, 1).toString(), fontNormal));
+                    
+                    PdfPCell cellSl = new PdfPCell(new Paragraph(cartTableModel.getValueAt(i, 3).toString(), fontNormal));
+                    cellSl.setHorizontalAlignment(Element.ALIGN_CENTER);
+                    table.addCell(cellSl);
+
+                    PdfPCell cellTien = new PdfPCell(new Paragraph(currencyVN.format(cartTableModel.getValueAt(i, 4)), fontNormal));
+                    cellTien.setHorizontalAlignment(Element.ALIGN_RIGHT);
+                    table.addCell(cellTien);
+                }
+                doc.add(table);
+                doc.add(new Paragraph(" "));
+
+                // 5. TỔNG KẾT
+                Paragraph pTong = new Paragraph("Tổng tiền hàng: " + currencyVN.format(tongTien), fontNormal);
+                pTong.setAlignment(Element.ALIGN_RIGHT);
+                doc.add(pTong);
+
+                double tongGiam = tienGiamGiaKM + tienGiamTuDiem;
+                Paragraph pGiam = new Paragraph("Tổng giảm: -" + currencyVN.format(tongGiam), fontNormal);
+                pGiam.setAlignment(Element.ALIGN_RIGHT);
+                doc.add(pGiam);
+
+                Paragraph pThanhToan = new Paragraph("THANH TOÁN: " + currencyVN.format(dh.getTongTien()), fontBold);
+                pThanhToan.setAlignment(Element.ALIGN_RIGHT);
+                doc.add(pThanhToan);
+
+                doc.add(new Paragraph("------------------------------------------------------", fontNormal));
+                Paragraph pThanks = new Paragraph("Cảm ơn quý khách và hẹn gặp lại!", fontNormal);
+                pThanks.setAlignment(Element.ALIGN_CENTER);
+                doc.add(pThanks);
+
+                doc.close();
             }
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { 
+            e.printStackTrace(); 
+            JOptionPane.showMessageDialog(this, "Lỗi khi xuất PDF: " + e.getMessage());
+        }
     }
 }
