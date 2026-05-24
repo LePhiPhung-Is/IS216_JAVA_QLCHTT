@@ -177,7 +177,7 @@ public class DonHangCuaToiPanel extends JPanel {
     public void loadDonHangTuDB() {
         modelDonHang.setRowCount(0);
         modelChiTiet.setRowCount(0);
-        String sql = "SELECT MaDH, LoaiDon, HinhThucThanhToan, TongTien, TrangThai FROM DONHANG WHERE MaKH = ? ORDER BY MaDH DESC";
+        String sql = "SELECT MaDH, LoaiDon, HinhThucThanhToan, TongTien, TrangThai FROM DONHANG WHERE MaKH = ? ORDER BY NgayDat DESC";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
