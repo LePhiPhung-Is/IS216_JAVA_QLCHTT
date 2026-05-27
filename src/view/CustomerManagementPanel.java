@@ -205,7 +205,6 @@ public class CustomerManagementPanel extends JPanel {
                     target.setSdt(fSDT.getText().trim()); 
                     target.setEmail(fEmail.getText().trim());
                     target.setDiemTichLuy(diemTichLuy);
-                    target.setTenDangNhap(tenDN);
                     
                     // Kiểm tra kết quả Sửa
                     if(dao.suaKhachHang(target)) {
@@ -217,13 +216,13 @@ public class CustomerManagementPanel extends JPanel {
                     }
                 } else {
                     KhachHang newK = new KhachHang(
-                        null, 
-                        fTen.getText().trim(), 
-                        fSDT.getText().trim(), 
-                        diemTichLuy, 
-                        fEmail.getText().trim(), 
-                        tenDN
-                    );
+                     null, 
+                     fTen.getText().trim(), 
+                     fSDT.getText().trim(), 
+                     diemTichLuy, 
+                     fEmail.getText().trim(), 
+                     null
+);
                     
                     // Kiểm tra kết quả Thêm mới
                     if(dao.themKhachHang(newK)) {

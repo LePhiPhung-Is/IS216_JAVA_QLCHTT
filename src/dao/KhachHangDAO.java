@@ -101,7 +101,7 @@ public boolean themKhachHangMoi(KhachHang kh) throws Exception {
     // 4. SỬA THÔNG TIN KHÁCH HÀNG
     // =======================================================
     public boolean suaKhachHang(KhachHang kh)  throws Exception{
-        String sql = "UPDATE KHACHHANG SET TENKH = ?, SDT = ?, DIEMTICHLUY = ?, EMAIL = ?, TENDANGNHAP = ? WHERE MAKH = ?";
+        String sql = "UPDATE KHACHHANG SET TENKH = ?, SDT = ?, DIEMTICHLUY = ?, EMAIL = ?,WHERE MAKH = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
