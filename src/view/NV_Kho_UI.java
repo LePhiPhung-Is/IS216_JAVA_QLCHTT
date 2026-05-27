@@ -1,5 +1,7 @@
 package src.view;
 
+import src.model.TaiKhoan; // Nhúng Model TaiKhoan vào
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -20,8 +22,14 @@ public class NV_Kho_UI extends JFrame {
     // ================= CARD LAYOUT =================
     private CardLayout cardLayout;
     private JPanel content;
+    
+    // BIẾN LƯU TRỮ TÀI KHOẢN ĐANG ĐĂNG NHẬP
+    private TaiKhoan currentUser;
 
-    public NV_Kho_UI() {
+    // ===== TRUYỀN TÀI KHOẢN VÀO CONSTRUCTOR =====
+    public NV_Kho_UI(TaiKhoan tk) {
+        
+        this.currentUser = tk; // Nhận dữ liệu từ LoginUI truyền sang
 
         setTitle("Nhân viên Quản lý kho");
         setUndecorated(true); 
@@ -50,7 +58,12 @@ public class NV_Kho_UI extends JFrame {
         brandPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DIVIDER_COLOR));
         brandPanel.setMaximumSize(new Dimension(280, 100));
 
-        // ================= USER PANEL =================
+        // ================= USER PANEL (TÍCH HỢP DATA + ẢNH) =================
+        // Trích xuất thông tin, nếu null thì để mặc định tránh lỗi
+        String tenHienThi = (currentUser != null && currentUser.getTenNV() != null) ? currentUser.getTenNV() : "Nhân viên Kho";
+        String chucVuHienThi = (currentUser != null && currentUser.getChucVu() != null) ? currentUser.getChucVu() : "Quản lý kho hàng";
+        String maNVHienThi = (currentUser != null && currentUser.getMaNV() != null) ? currentUser.getMaNV() : "Chưa có mã";
+
         JPanel userPanel = new JPanel();
         userPanel.setLayout(new BoxLayout(userPanel, BoxLayout.Y_AXIS));
         userPanel.setBackground(SIDEBAR_BG);
@@ -59,29 +72,53 @@ public class NV_Kho_UI extends JFrame {
                 new EmptyBorder(25, 20, 25, 20)
         ));
 
-        JLabel avatar = new JLabel("K", SwingConstants.CENTER);
+        // ===== XỬ LÝ ẢNH AVATAR/LOGO =====
+        JLabel avatar = new JLabel("", SwingConstants.CENTER); // Đã fix lỗi constructor JLabel(int)
         avatar.setPreferredSize(new Dimension(80, 80));
         avatar.setMaximumSize(new Dimension(80, 80));
         avatar.setOpaque(true);
         avatar.setBackground(BRAND_GOLD);
-        avatar.setForeground(Color.WHITE);
-        avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
-        avatar.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
         avatar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        avatar.setBorder(BorderFactory.createLineBorder(BRAND_GOLD, 2)); // Viền vàng đồng
 
-        JLabel nameLabel = new JLabel("Nhân viên Kho");
+        try {
+            // ĐIỀN ĐƯỜNG DẪN ẢNH CỦA BẠN VÀO ĐÂY (VD: "src/assets/logo.png")
+            String imagePath = "src/assets/logo.png"; // <-- Thay đổi đường dẫn này
+            
+            ImageIcon originalIcon = new ImageIcon(imagePath);
+            Image img = originalIcon.getImage();
+            
+            // Ép kích thước ảnh vừa chuẩn 80x80 cho đẹp
+            Image scaledImg = img.getScaledInstance(80, 80, Image.SCALE_SMOOTH);
+            avatar.setIcon(new ImageIcon(scaledImg));
+        } catch (Exception e) {
+            System.out.println("Không tìm thấy ảnh Avatar!");
+            avatar.setText("?"); // Nếu lỗi đường dẫn, hiện dấu ?
+            avatar.setForeground(Color.WHITE);
+            avatar.setFont(new Font("Segoe UI", Font.BOLD, 35));
+        }
+
+        JLabel nameLabel = new JLabel(tenHienThi);
         nameLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
         nameLabel.setForeground(Color.WHITE);
         nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        nameLabel.setBorder(new EmptyBorder(15, 0, 5, 0));
+        nameLabel.setBorder(new EmptyBorder(15, 0, 2, 0));
 
-        JLabel roleLabel = new JLabel("Quản lý kho hàng");
+        // ===== LABEL MÃ NHÂN VIÊN MỚI THÊM =====
+        JLabel idLabel = new JLabel("Mã NV: " + maNVHienThi);
+        idLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12)); 
+        idLabel.setForeground(BRAND_GOLD); 
+        idLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        idLabel.setBorder(new EmptyBorder(0, 0, 5, 0));
+
+        JLabel roleLabel = new JLabel(chucVuHienThi);
         roleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         roleLabel.setForeground(new Color(160, 160, 160));
         roleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         userPanel.add(avatar);
         userPanel.add(nameLabel);
+        userPanel.add(idLabel); // THÊM LABEL MÃ NV
         userPanel.add(roleLabel);
 
         // ================= MENU PANEL =================
@@ -114,15 +151,25 @@ public class NV_Kho_UI extends JFrame {
         sidebar.add(Box.createVerticalGlue());
 
         // ================= CONTENT PANELS =================
-        // ================= CONTENT PANELS =================
         cardLayout = new CardLayout();
         content = new JPanel(cardLayout);
         content.setBackground(MAIN_BG);
 
         // Sử dụng class tách rời của bạn
-        content.add(new LapPhieuNhapKho(), "nhapkho"); 
+        try {
+            content.add(new LapPhieuNhapKho(), "nhapkho"); 
+        } catch (Exception e) {
+            content.add(createPhieuNhapKhoPanel(), "nhapkho"); // Dự phòng nếu class chưa tạo
+        }
+        
         content.add(createKiemKeKhoPanel(), "kiemke");
-        content.add(new ThongKeHangTon(), "thongke");
+        
+        try {
+            content.add(new ThongKeHangTon(), "thongke");
+        } catch (Exception e) {
+            content.add(createThongKePanel(), "thongke"); // Dự phòng
+        }
+        
         content.add(createPage("ĐĂNG XUẤT"), "logout");
 
         add(sidebar, BorderLayout.WEST);
@@ -189,7 +236,6 @@ public class NV_Kho_UI extends JFrame {
     }
 
     // ================= UI: LẬP PHIẾU NHẬP KHO =================
-    // Dựa trên Activity: Chọn NCC -> Chọn SP -> Nhập SL, Đơn giá -> Validate -> Lưu
     private JPanel createPhieuNhapKhoPanel() {
         JPanel panel = new JPanel(new BorderLayout(20, 20));
         panel.setBackground(MAIN_BG);
@@ -218,7 +264,6 @@ public class NV_Kho_UI extends JFrame {
         centerContainer.setBackground(MAIN_BG);
         centerContainer.add(formPanel, BorderLayout.NORTH);
         
-        // Bảng tạm chứa các chi tiết phiếu nhập
         String[] columns = {"Sản Phẩm", "Số Lượng", "Đơn Giá", "Thành Tiền"};
         JTable table = new JTable(new DefaultTableModel(columns, 0));
         JScrollPane scrollPane = new JScrollPane(table);
@@ -241,7 +286,6 @@ public class NV_Kho_UI extends JFrame {
     }
 
     // ================= UI: KIỂM KÊ KHO =================
-    // Dựa trên Activity: Thống kê hệ thống -> Nhập SL thực tế -> Tính chênh lệch -> Ghi lý do -> Lưu
     private JPanel createKiemKeKhoPanel() {
         JPanel panel = new JPanel(new BorderLayout(20, 20));
         panel.setBackground(MAIN_BG);
@@ -252,10 +296,7 @@ public class NV_Kho_UI extends JFrame {
         panel.add(title, BorderLayout.NORTH);
 
         String[] columns = {"Mã SP", "Tên Sản Phẩm", "Tồn Hệ Thống", "Tồn Thực Tế", "Chênh Lệch", "Lý Do"};
-        Object[][] data = {
-           /*  {"SP001", "Son môi MAC", 50, "", "", ""},
-            {"SP002", "Kem dưỡng ẩm Vichy", 30, "", "", ""}*/
-        };
+        Object[][] data = {};
         DefaultTableModel model = new DefaultTableModel(data, columns);
         JTable table = new JTable(model);
         JScrollPane scrollPane = new JScrollPane(table);
@@ -276,7 +317,6 @@ public class NV_Kho_UI extends JFrame {
     }
 
     // ================= UI: THỐNG KÊ HÀNG TỒN =================
-    // Dựa trên Activity: Chọn tiêu chí -> Truy xuất DB -> Tính tổng -> Hiển thị danh sách
     private JPanel createThongKePanel() {
         JPanel panel = new JPanel(new BorderLayout(20, 20));
         panel.setBackground(MAIN_BG);
@@ -310,17 +350,6 @@ public class NV_Kho_UI extends JFrame {
 
         return panel;
     }
-
-    // ================= MAIN =================
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            new NV_Kho_UI().setVisible(true);
-        });
-    }
 }
+ 
+    

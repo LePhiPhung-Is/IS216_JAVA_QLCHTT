@@ -1,8 +1,6 @@
 package src.view;
 
 import src.model.KhachHang;
-import src.view.CustomerManagementPanel.ActionEditor;
-import src.view.CustomerManagementPanel.ActionRenderer;
 import src.dao.KhachHangDAO;
 
 import javax.swing.*;
@@ -77,8 +75,10 @@ public class CustomerManagementPanel extends JPanel {
     }
 
     private JScrollPane buildTablePanel() {
+        // Xóa "Tên ĐN" khỏi danh sách cột
         String[] cols = {"Mã KH", "Tên khách hàng", "Số điện thoại", "Email", "Điểm", "Thao tác"};
         tableModel = new DefaultTableModel(cols, 0) {
+            // Thay đổi index của cột "Thao tác" từ 6 thành 5 vì đã bớt đi 1 cột
             @Override public boolean isCellEditable(int r, int c) { return c == 5; } 
         };
         table = new JTable(tableModel);
@@ -90,6 +90,7 @@ public class CustomerManagementPanel extends JPanel {
         th.setForeground(BRAND_GOLD);
         th.setPreferredSize(new Dimension(0, 44));
 
+        // Cập nhật lại chỉ số cột "Thao tác" (từ 6 thành 5) cho các thiết lập sau
         table.getColumnModel().getColumn(5).setPreferredWidth(160);
         table.getColumnModel().getColumn(5).setCellRenderer(new ActionRenderer());
         table.getColumnModel().getColumn(5).setCellEditor(new ActionEditor());
@@ -98,17 +99,17 @@ public class CustomerManagementPanel extends JPanel {
         scroll.setBorder(BorderFactory.createLineBorder(new Color(220, 225, 222)));
         return scroll;
     }
-
     public void refreshTable(List<KhachHang> data) {
         tableModel.setRowCount(0);
         for (KhachHang k : data) {
             tableModel.addRow(new Object[]{
-    k.getMaKH(), 
-    k.getTenKH(), 
-    k.getSdt(), 
-    k.getEmail(), 
-    k.getDiemTichLuy(), 
-    ""
+                k.getMaKH(), 
+                k.getTenKH(), 
+                k.getSdt(), 
+                k.getEmail(), 
+                k.getDiemTichLuy(), 
+                // Bỏ dòng: k.getTenDangNhap(),
+                "" // Đây là ô trống dành cho nút Thao tác (Sửa/Xóa)
             });
         }
     }
@@ -195,6 +196,8 @@ public class CustomerManagementPanel extends JPanel {
                 return;
             }
 
+            // 5. Xử lý chuẩn hóa Tên đăng nhập: Nếu để trống thì truyền null
+            String tenDN = isEdit ? target.getTenDangNhap() : null;
             
             try {
                 if(isEdit) {

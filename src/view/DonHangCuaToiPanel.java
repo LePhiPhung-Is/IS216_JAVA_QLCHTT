@@ -37,7 +37,7 @@ public class DonHangCuaToiPanel extends JPanel {
 
     // Constructor dự phòng: Để tránh lỗi nếu KhachHang_UI chưa kịp cập nhật tham số
     public DonHangCuaToiPanel() {
-        this.currentMaKH = "KH1779215156839"; // Mã KH mặc định để chạy test
+        this.currentMaKH = "KH01"; // Mã KH mặc định để chạy test
         initUI();
     }
 
@@ -92,7 +92,7 @@ public class DonHangCuaToiPanel extends JPanel {
         btnHuyDon = new JButton("Hủy Đơn Hàng");
         btnHuyDon.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnHuyDon.setBackground(new Color(220, 53, 69));
-        btnHuyDon.setForeground(Color.WHITE);
+        btnHuyDon.setForeground(Color.BLACK);
         btnHuyDon.setEnabled(false); // Mặc định ẩn, chỉ bật khi chọn đơn "Chờ xác nhận"
         btnHuyDon.addActionListener(e -> xuLyHuyDonHang());
         pnlActionDH.add(btnHuyDon);
@@ -177,7 +177,7 @@ public class DonHangCuaToiPanel extends JPanel {
     public void loadDonHangTuDB() {
         modelDonHang.setRowCount(0);
         modelChiTiet.setRowCount(0);
-        String sql = "SELECT MaDH, LoaiDon, HinhThucThanhToan, TongTien, TrangThai FROM DONHANG WHERE MaKH = ? ORDER BY MaDH DESC";
+        String sql = "SELECT MaDH, LoaiDon, HinhThucThanhToan, TongTien, TrangThai FROM DONHANG WHERE MaKH = ? ORDER BY NgayDat DESC";
         
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

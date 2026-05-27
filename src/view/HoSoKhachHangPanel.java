@@ -5,6 +5,7 @@ import src.database.DatabaseConnection;
 import src.model.DiaChi;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -17,6 +18,10 @@ public class HoSoKhachHangPanel extends JPanel {
 
     private final Color MAIN_BG = new Color(244, 247, 246);
     private final Color BRAND_GOLD = new Color(212, 175, 55);
+    
+    // MÀU SẮC
+    private final Color LIGHT_GREEN = new Color(144, 238, 144); // Xanh lá nhạt
+    private final Color LIGHT_BLUE = new Color(135, 206, 250);  // Xanh da trời nhạt
 
     private String currentMaKH;
 
@@ -26,7 +31,7 @@ public class HoSoKhachHangPanel extends JPanel {
     private DiaChiDAO diaChiDAO;
 
     // Các thành phần UI cho Hồ sơ
-    private JTextField txtTenKH, txtSdtKH;
+    private JTextField txtTenKH, txtSdtKH, txtEmail, txtDiemTichLuy;
     private JPasswordField txtMatKhauCu, txtMatKhauMoi, txtXacNhanMK;
 
     public HoSoKhachHangPanel(String maKH) {
@@ -36,9 +41,8 @@ public class HoSoKhachHangPanel extends JPanel {
         loadThongTinCaNhan();
     }
 
-    // Dành cho test độc lập
     public HoSoKhachHangPanel() {
-        this.currentMaKH = "KH1779215156839";
+        this.currentMaKH = "KH01"; 
         this.diaChiDAO = new DiaChiDAO();
         initUI();
         loadThongTinCaNhan();
@@ -55,13 +59,27 @@ public class HoSoKhachHangPanel extends JPanel {
         add(lblTitle, BorderLayout.NORTH);
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.setFont(new Font("Segoe UI", Font.BOLD, 14));
         tabbedPane.setBackground(Color.WHITE);
 
-        tabbedPane.addTab(" Thông Tin & Bảo Mật", createThongTinPanel());
-        tabbedPane.addTab(" Sổ Địa Chỉ Giao Hàng", createSoDiaChiPanel());
+        tabbedPane.addTab("Thông Tin & Bảo Mật", createThongTinPanel());
+        tabbedPane.addTab("Sổ Địa Chỉ Giao Hàng", createSoDiaChiPanel());
+
+        // ÉP MÀU VÀNG CHỮ ĐEN CHO TAB BẰNG CUSTOM LABEL (Trị dứt điểm lỗi Windows)
+        tabbedPane.setTabComponentAt(0, createTabHeader(" Thông Tin & Bảo Mật "));
+        tabbedPane.setTabComponentAt(1, createTabHeader(" Sổ Địa Chỉ Giao Hàng "));
 
         add(tabbedPane, BorderLayout.CENTER);
+    }
+
+    // Hàm tạo tiêu đề Tab màu Vàng
+    private JLabel createTabHeader(String title) {
+        JLabel lbl = new JLabel(title, SwingConstants.CENTER);
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lbl.setOpaque(true); // Ép hiển thị màu nền
+        lbl.setBackground(BRAND_GOLD); // Nền vàng
+        lbl.setForeground(Color.BLACK); // Chữ đen
+        lbl.setPreferredSize(new Dimension(180, 35));
+        return lbl;
     }
 
     // ========================================================
@@ -72,41 +90,72 @@ public class HoSoKhachHangPanel extends JPanel {
         panel.setBackground(MAIN_BG);
         panel.setBorder(new EmptyBorder(20, 50, 20, 50));
 
-        JPanel pnlForm = new JPanel(new GridLayout(6, 2, 15, 25));
-        pnlForm.setBackground(MAIN_BG);
-
-        // Các field nhập liệu
+        // Khởi tạo
         txtTenKH = new JTextField();
         txtSdtKH = new JTextField();
+        txtEmail = new JTextField();
+        txtDiemTichLuy = new JTextField();
         txtMatKhauCu = new JPasswordField();
         txtMatKhauMoi = new JPasswordField();
         txtXacNhanMK = new JPasswordField();
+        
+        txtDiemTichLuy.setEditable(false);
+        txtDiemTichLuy.setBackground(new Color(230, 230, 230));
 
-        // Cột trái: Form thông tin cá nhân
+        // TẠO VIỀN XANH DA TRỜI VÀ GẮN CHO TOÀN BỘ CÁC Ô NHẬP LIỆU
+        Border blueBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(LIGHT_BLUE, 2), 
+                new EmptyBorder(5, 5, 5, 5)
+        );
+        txtTenKH.setBorder(blueBorder);
+        txtSdtKH.setBorder(blueBorder);
+        txtEmail.setBorder(blueBorder);
+        txtDiemTichLuy.setBorder(blueBorder);
+        txtMatKhauCu.setBorder(blueBorder);   // Đã thêm viền xanh dương cho MK
+        txtMatKhauMoi.setBorder(blueBorder);  // Đã thêm viền xanh dương cho MK
+        txtXacNhanMK.setBorder(blueBorder);   // Đã thêm viền xanh dương cho MK
+
+        // --------------------------------------------------------
+        // CỘT TRÁI: FORM THÔNG TIN CÁ NHÂN
+        // --------------------------------------------------------
         JPanel pnlTrai = new JPanel(new BorderLayout());
         pnlTrai.setBackground(MAIN_BG);
-        pnlTrai.setBorder(BorderFactory.createTitledBorder("Cập Nhật Thông Tin"));
-        JPanel pnlFormTrai = new JPanel(new GridLayout(3, 2, 10, 20));
+        pnlTrai.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(LIGHT_GREEN, 2), "Cập Nhật Thông Tin"
+        ));
+        
+        JPanel pnlFormTrai = new JPanel(new GridLayout(5, 2, 10, 15));
         pnlFormTrai.setBackground(MAIN_BG);
         pnlFormTrai.setBorder(new EmptyBorder(20, 20, 20, 20));
         
         pnlFormTrai.add(new JLabel("Họ và Tên:")); pnlFormTrai.add(txtTenKH);
         pnlFormTrai.add(new JLabel("Số Điện Thoại:")); pnlFormTrai.add(txtSdtKH);
+        pnlFormTrai.add(new JLabel("Email:")); pnlFormTrai.add(txtEmail);
+        pnlFormTrai.add(new JLabel("Điểm Tích Lũy:")); pnlFormTrai.add(txtDiemTichLuy);
         
         JButton btnLuuThongTin = new JButton("LƯU THÔNG TIN");
-        btnLuuThongTin.setBackground(Color.BLACK);
-        btnLuuThongTin.setForeground(Color.BLACK);
         btnLuuThongTin.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnLuuThongTin.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // CÁC LỆNH NÀY SẼ ÉP BUTTON HIỆN NỀN ĐEN CHỮ TRẮNG
+        btnLuuThongTin.setBackground(Color.BLACK);
+        btnLuuThongTin.setForeground(Color.WHITE);
+        btnLuuThongTin.setOpaque(true);
+        btnLuuThongTin.setBorderPainted(false);
+        
         btnLuuThongTin.addActionListener(e -> capNhatThongTinCaNhan());
         
         pnlFormTrai.add(new JLabel("")); pnlFormTrai.add(btnLuuThongTin);
         pnlTrai.add(pnlFormTrai, BorderLayout.NORTH);
 
-        // Cột phải: Form đổi mật khẩu
+        // --------------------------------------------------------
+        // CỘT PHẢI: FORM ĐỔI MẬT KHẨU
+        // --------------------------------------------------------
         JPanel pnlPhai = new JPanel(new BorderLayout());
         pnlPhai.setBackground(MAIN_BG);
-        pnlPhai.setBorder(BorderFactory.createTitledBorder("Đổi Mật Khẩu"));
+        pnlPhai.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(LIGHT_GREEN, 2), "Đổi Mật Khẩu"
+        ));
+        
         JPanel pnlFormPhai = new JPanel(new GridLayout(4, 2, 10, 20));
         pnlFormPhai.setBackground(MAIN_BG);
         pnlFormPhai.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -116,10 +165,14 @@ public class HoSoKhachHangPanel extends JPanel {
         pnlFormPhai.add(new JLabel("Xác nhận MK mới:")); pnlFormPhai.add(txtXacNhanMK);
 
         JButton btnDoiMK = new JButton("ĐỔI MẬT KHẨU");
-        btnDoiMK.setBackground(new Color(220, 230, 230));
-        btnDoiMK.setForeground(Color.BLACK);
         btnDoiMK.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnDoiMK.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // CÁC LỆNH NÀY SẼ ÉP BUTTON HIỆN NỀN ĐEN CHỮ TRẮNG
+        btnDoiMK.setBackground(Color.BLACK);
+        btnDoiMK.setForeground(Color.WHITE);
+        btnDoiMK.setOpaque(true);
+        btnDoiMK.setBorderPainted(false);
+        
         btnDoiMK.addActionListener(e -> doiMatKhau());
         
         pnlFormPhai.add(new JLabel("")); pnlFormPhai.add(btnDoiMK);
@@ -142,7 +195,6 @@ public class HoSoKhachHangPanel extends JPanel {
         panel.setBackground(MAIN_BG);
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        // Bảng danh sách địa chỉ
         String[] cols = {"Mã ĐC", "Người Nhận", "Số Điện Thoại", "Chi Tiết", "Phường/Xã", "Tỉnh/Thành"};
         diaChiModel = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
@@ -153,7 +205,6 @@ public class HoSoKhachHangPanel extends JPanel {
         JScrollPane scrollPane = new JScrollPane(tblDiaChi);
         panel.add(scrollPane, BorderLayout.CENTER);
 
-        // Form thêm địa chỉ mới
         JPanel pnlThemDC = new JPanel(new BorderLayout(10, 10));
         pnlThemDC.setBackground(Color.WHITE);
         pnlThemDC.setBorder(BorderFactory.createTitledBorder("Thêm địa chỉ nhận hàng mới"));
@@ -177,6 +228,8 @@ public class HoSoKhachHangPanel extends JPanel {
         JButton btnThem = new JButton("THÊM ĐỊA CHỈ NÀY");
         btnThem.setBackground(Color.BLACK);
         btnThem.setForeground(Color.WHITE);
+        btnThem.setOpaque(true);
+        btnThem.setBorderPainted(false);
         btnThem.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnThem.addActionListener(e -> {
             if(txtTen.getText().isEmpty() || txtSDT.getText().isEmpty() || txtTinh.getText().isEmpty() || txtPhuong.getText().isEmpty()) {
@@ -194,9 +247,11 @@ public class HoSoKhachHangPanel extends JPanel {
             }
         });
 
-        JButton btnXoa = new JButton("XÓA ĐỊA CHỈ ĐANG CHỌN");
+        JButton btnXoa = new JButton("XÓA ĐỊA CHỈ CHỌN");
         btnXoa.setBackground(new Color(220, 53, 69));
         btnXoa.setForeground(Color.WHITE);
+        btnXoa.setOpaque(true);
+        btnXoa.setBorderPainted(false);
         btnXoa.addActionListener(e -> {
             int row = tblDiaChi.getSelectedRow();
             if (row < 0) {
@@ -223,19 +278,20 @@ public class HoSoKhachHangPanel extends JPanel {
     }
 
     // ========================================================
-    // CÁC HÀM XỬ LÝ DATABASE CHO PROFILE (KHÁCH HÀNG)
+    // CÁC HÀM XỬ LÝ DATABASE CHO PROFILE
     // ========================================================
     
-    // Tải thông tin KH lên ô nhập (Lưu ý thay đổi tên cột TenKH, SDT cho khớp CSDL của bạn)
     private void loadThongTinCaNhan() {
-        String sql = "SELECT TenKH, SDT FROM KHACHHANG WHERE MaKH = ?";
+        String sql = "SELECT TenKH, SDT, Email, DiemTichLuy FROM KHACHHANG WHERE MaKH = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, currentMaKH);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
-                txtTenKH.setText(rs.getString("TenKH")); // Thay "TenKH" nếu DB của bạn đặt tên khác
-                txtSdtKH.setText(rs.getString("SDT"));   // Thay "SDT" nếu DB của bạn đặt tên khác
+                txtTenKH.setText(rs.getString("TenKH")); 
+                txtSdtKH.setText(rs.getString("SDT"));   
+                txtEmail.setText(rs.getString("Email")); 
+                txtDiemTichLuy.setText(rs.getString("DiemTichLuy")); 
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -245,17 +301,20 @@ public class HoSoKhachHangPanel extends JPanel {
     private void capNhatThongTinCaNhan() {
         String ten = txtTenKH.getText().trim();
         String sdt = txtSdtKH.getText().trim();
+        String email = txtEmail.getText().trim(); 
+        
         if(ten.isEmpty() || sdt.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Họ tên và SĐT không được để trống!");
             return;
         }
         
-        String sql = "UPDATE KHACHHANG SET TenKH = ?, SDT = ? WHERE MaKH = ?";
+        String sql = "UPDATE KHACHHANG SET TenKH = ?, SDT = ?, Email = ? WHERE MaKH = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ten);
             ps.setString(2, sdt);
-            ps.setString(3, currentMaKH);
+            ps.setString(3, email);
+            ps.setString(4, currentMaKH);
             if(ps.executeUpdate() > 0) {
                 JOptionPane.showMessageDialog(this, "Cập nhật hồ sơ thành công!");
             }
@@ -279,7 +338,6 @@ public class HoSoKhachHangPanel extends JPanel {
             return;
         }
 
-        // Kiểm tra MK cũ và Cập nhật (Lưu ý cột MatKhau)
         String sqlCheck = "SELECT 1 FROM KHACHHANG WHERE MaKH = ? AND MatKhau = ?";
         String sqlUpdate = "UPDATE KHACHHANG SET MatKhau = ? WHERE MaKH = ?";
         
@@ -290,7 +348,6 @@ public class HoSoKhachHangPanel extends JPanel {
             psCheck.setString(2, mkCu);
             
             if (psCheck.executeQuery().next()) {
-                // Pass cũ đúng, tiến hành cập nhật
                 PreparedStatement psUpd = conn.prepareStatement(sqlUpdate);
                 psUpd.setString(1, mkMoi);
                 psUpd.setString(2, currentMaKH);

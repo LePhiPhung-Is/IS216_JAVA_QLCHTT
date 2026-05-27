@@ -23,8 +23,8 @@ public class DoiTraPanel extends JPanel {
     private final Color SIDEBAR_BG = new Color(5, 5, 5);
     private final Color ROW_WHITE = Color.WHITE;
 
-     private final NumberFormat currencyVN = 
-    NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+    private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
+    
     // ===== COMPONENTS =====
     private DefaultTableModel tableModel;
     private JTable table;
@@ -43,11 +43,28 @@ public class DoiTraPanel extends JPanel {
         setBackground(MAIN_BG);
         setBorder(new EmptyBorder(20, 20, 20, 20));
 
+        // ===== TOP PANEL: TIÊU ĐỀ & NÚT XEM LỊCH SỬ =====
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setBackground(MAIN_BG);
+        
         JLabel title = new JLabel("XỬ LÝ TRẢ HÀNG");
         title.setFont(new Font("Segoe UI", Font.BOLD, 24));
         title.setForeground(SIDEBAR_BG);
-        add(title, BorderLayout.NORTH);
+        topPanel.add(title, BorderLayout.WEST);
 
+        // THÊM NÚT XEM LỊCH SỬ Ở GÓC PHẢI
+        JButton btnLichSu = new JButton("Xem Lịch Sử Đổi Trả");
+        btnLichSu.setBackground(SIDEBAR_BG);
+        btnLichSu.setForeground(Color.BLACK);
+        btnLichSu.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnLichSu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLichSu.setFocusPainted(false);
+        btnLichSu.addActionListener(e -> hienThiLichSuDoiTra());
+        topPanel.add(btnLichSu, BorderLayout.EAST);
+
+        add(topPanel, BorderLayout.NORTH);
+
+        // ===== CENTER PANEL =====
         JPanel centerPanel = new JPanel(new BorderLayout(20, 0));
         centerPanel.setBackground(MAIN_BG);
         
@@ -214,12 +231,10 @@ public class DoiTraPanel extends JPanel {
         if(maDH.isEmpty()) return;
         currentDH = null; 
         
-        // Bổ sung các biến lưu thông tin khách hàng
         String tenKhachHang = "";
         String sdtKhachHang = "";
         int diemTichLuy = 0;
 
-        // Dùng LEFT JOIN để lấy dữ liệu từ cả 2 bảng (Nếu là khách vãng lai, dữ liệu bảng KH sẽ trả về null)
         String sql = "SELECT d.MaDH, d.MaKH, d.TongTien, k.TenKH, k.SDT, k.DiemTichLuy " +
                      "FROM DONHANG d LEFT JOIN KHACHHANG k ON d.MaKH = k.MaKH " +
                      "WHERE d.MaDH = ?";
@@ -232,10 +247,9 @@ public class DoiTraPanel extends JPanel {
              if(rs.next()) {
                  currentDH = new DonHang();
                  currentDH.setMaDH(rs.getString("MaDH"));
-                 currentDH.setMaKH(rs.getString("MaKH")); // Có thể null nếu vãng lai
+                 currentDH.setMaKH(rs.getString("MaKH")); 
                  currentDH.setTongTien(rs.getDouble("TongTien"));
                  
-                 // Chỉ lấy Tên, SĐT và Điểm nếu có Mã KH
                  if (currentDH.getMaKH() != null) {
                      tenKhachHang = rs.getString("TenKH");
                      sdtKhachHang = rs.getString("SDT");
@@ -244,7 +258,6 @@ public class DoiTraPanel extends JPanel {
              }
         } catch (Exception e) { e.printStackTrace(); }
 
-        // Cập nhật giao diện hiển thị
         if(currentDH != null) {
             String infoHtml = "<html>Tổng tiền đơn: <b style='color:#e74c3c;'>" + currencyVN.format(currentDH.getTongTien()) + "</b><br>";
             
@@ -295,7 +308,6 @@ public class DoiTraPanel extends JPanel {
             String sqlLichSu = "INSERT INTO LICHSUDOITRA (MaDT, MaDH, MaSP, SoLuong, LyDo, ThanhTien) VALUES (?, ?, ?, ?, ?, ?)";
             PreparedStatement psLichSu = conn.prepareStatement(sqlLichSu);
 
-            // 1. DUYỆT BẢNG XỬ LÝ LỊCH SỬ & CHI TIẾT ĐƠN HÀNG
             for(int i = 0; i < table.getRowCount(); i++) {
                 Boolean isChecked = (Boolean) table.getValueAt(i, 0);
                 int slTraLai = (int) table.getValueAt(i, 4);
@@ -306,8 +318,7 @@ public class DoiTraPanel extends JPanel {
                     double donGiaCu = (double) table.getValueAt(i, 5);
                     double thanhTienTraMonNay = slTraLai * donGiaCu;
 
-                    // A. THÊM VÀO BẢNG LICHSUDOITRA (Không hoàn lại kho SANPHAM)
-                    String maDT = "DT" + System.currentTimeMillis() + i; // Sinh mã ngẫu nhiên duy nhất
+                    String maDT = "DT" + System.currentTimeMillis() + i; 
                     psLichSu.setString(1, maDT);
                     psLichSu.setString(2, currentDH.getMaDH());
                     psLichSu.setString(3, maSpCu);
@@ -316,39 +327,29 @@ public class DoiTraPanel extends JPanel {
                     psLichSu.setDouble(6, thanhTienTraMonNay);
                     psLichSu.executeUpdate();
 
-                    // B. XÓA HOẶC CẬP NHẬT CHITIET_DONHANG
-                    // B. XÓA HOẶC CẬP NHẬT CHITIET_DONHANG
                     if (slTraLai == slMuaGoc) {
                         try (PreparedStatement psDel = conn.prepareStatement("DELETE FROM CHITIET_DONHANG WHERE MaDH = ? AND MaSP = ?")) {
                             psDel.setString(1, currentDH.getMaDH()); psDel.setString(2, maSpCu); psDel.executeUpdate();
                         }
                     } else {
-                        // ĐÃ SỬA: Bỏ cột ThanhTien khỏi câu lệnh UPDATE, chỉ cập nhật SoLuong
                         try (PreparedStatement psUpd = conn.prepareStatement("UPDATE CHITIET_DONHANG SET SoLuong = ? WHERE MaDH = ? AND MaSP = ?")) {
                             psUpd.setInt(1, slMuaGoc - slTraLai); 
-                            
-                            // Đẩy index của MaDH và MaSP lên (thành 2 và 3)
                             psUpd.setString(2, currentDH.getMaDH()); 
                             psUpd.setString(3, maSpCu); 
-                            
                             psUpd.executeUpdate();
                         }
                     }
                 }
             }
 
-            // 2. TRỪ TIỀN VÀO TỔNG ĐƠN HÀNG
             try (PreparedStatement psDH = conn.prepareStatement("UPDATE DONHANG SET TongTien = GREATEST(0, TongTien - ?) WHERE MaDH = ?")) {
                 psDH.setDouble(1, tongTienTraLai); 
                 psDH.setString(2, currentDH.getMaDH()); 
                 psDH.executeUpdate();
             }
 
-            // 3. THU HỒI ĐIỂM TÍCH LŨY CỦA KHÁCH HÀNG (Nếu là Khách quen)
-            // Cứ 1000đ trả lại = Bị trừ 1 điểm
             int diemBiThuHoi = (int) (tongTienTraLai / 1000);
             if (currentDH.getMaKH() != null && !currentDH.getMaKH().trim().isEmpty() && diemBiThuHoi > 0) {
-                // Dùng GREATEST(0, ...) của Oracle để đề phòng điểm của khách bị rơi xuống số âm
                 String sqlTruDiem = "UPDATE KHACHHANG SET DiemTichLuy = GREATEST(0, DiemTichLuy - ?) WHERE MaKH = ?";
                 try (PreparedStatement psTruDiem = conn.prepareStatement(sqlTruDiem)) {
                     psTruDiem.setInt(1, diemBiThuHoi);
@@ -357,16 +358,14 @@ public class DoiTraPanel extends JPanel {
                 }
             }
 
-            conn.commit(); // CHỐT LƯU TOÀN BỘ VÀO DATABASE
+            conn.commit(); 
             
-            // Thông báo tùy chỉnh có hiện số điểm bị trừ
             String msg = "TRẢ HÀNG THÀNH CÔNG!\nCửa hàng Hoàn Tiền: " + currencyVN.format(tongTienTraLai);
             if (diemBiThuHoi > 0) {
                 msg += "\nThu hồi điểm khách hàng: -" + diemBiThuHoi + " điểm";
             }
             JOptionPane.showMessageDialog(this, msg);
 
-            // Refesh lại bảng hiển thị
             timKiemDonHang();
 
         } catch (Exception ex) {
@@ -383,5 +382,86 @@ public class DoiTraPanel extends JPanel {
         lblSpCuInfo.setText("<html><i>Hãy tick (☑) và sửa số lượng trên bảng</i></html>");
         currentDH = null; 
         tongTienTraLai = 0; soLuongMonTraLai = 0;
+    }
+
+    // =========================================================================
+    // HÀM MỚI: HIỂN THỊ CỬA SỔ XEM LỊCH SỬ ĐỔI TRẢ
+    // =========================================================================
+    private void hienThiLichSuDoiTra() {
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Lịch Sử Đổi Trả Gần Đây", true);
+        dialog.setSize(950, 500);
+        dialog.setLocationRelativeTo(this);
+        dialog.setLayout(new BorderLayout(10, 10));
+
+        // Khởi tạo bảng dữ liệu
+        String[] columns = {"STT", "Mã Đổi Trả", "Mã Đơn Gốc", "Tên Sản Phẩm", "SL Trả", "Hoàn Tiền", "Lý Do"};
+        DefaultTableModel model = new DefaultTableModel(columns, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+        };
+        
+        JTable tblLichSu = new JTable(model);
+        tblLichSu.setRowHeight(30);
+        tblLichSu.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        
+        // Căn chỉnh độ rộng các cột cho đẹp mắt
+        tblLichSu.getColumnModel().getColumn(0).setMaxWidth(50); // STT
+        tblLichSu.getColumnModel().getColumn(3).setPreferredWidth(250); // Tên SP
+        tblLichSu.getColumnModel().getColumn(4).setMaxWidth(70); // SL Trả
+
+        // Định dạng cột Hoàn Tiền thành tiền tệ VNĐ
+        DefaultTableCellRenderer currencyRenderer = new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                if (value instanceof Double) value = currencyVN.format(value);
+                return super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            }
+        };
+        tblLichSu.getColumnModel().getColumn(5).setCellRenderer(currencyRenderer);
+
+        // Kéo dữ liệu từ Database lên
+        String sql = "SELECT l.MaDT, l.MaDH, s.TenSP, l.SoLuong, l.ThanhTien, l.LyDo " +
+                     "FROM LICHSUDOITRA l " +
+                     "JOIN SANPHAM s ON l.MaSP = s.MaSP " +
+                     "ORDER BY l.MaDT DESC"; // Order giảm dần theo mã để giao dịch mới nhất nằm trên cùng
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+             
+            int stt = 1;
+            while (rs.next()) {
+                model.addRow(new Object[]{
+                    stt++, 
+                    rs.getString("MaDT"), 
+                    rs.getString("MaDH"), 
+                    rs.getString("TenSP"), 
+                    rs.getInt("SoLuong"), 
+                    rs.getDouble("ThanhTien"), 
+                    rs.getString("LyDo")
+                });
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Không thể tải lịch sử đổi trả: " + e.getMessage());
+        }
+
+        // Bọc bảng vào ScrollPane và add vào form
+        JPanel pnlContent = new JPanel(new BorderLayout());
+        pnlContent.setBorder(new EmptyBorder(10, 10, 10, 10));
+        pnlContent.setBackground(Color.WHITE);
+        pnlContent.add(new JScrollPane(tblLichSu), BorderLayout.CENTER);
+        
+        // Thêm nút Đóng
+        JPanel pnlBottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        pnlBottom.setBackground(Color.WHITE);
+        JButton btnClose = new JButton("Đóng Cửa Sổ");
+        btnClose.setBackground(SIDEBAR_BG);
+        btnClose.setForeground(Color.BLACK);
+        btnClose.setFocusPainted(false);
+        btnClose.addActionListener(e -> dialog.dispose());
+        pnlBottom.add(btnClose);
+
+        dialog.add(pnlContent, BorderLayout.CENTER);
+        dialog.add(pnlBottom, BorderLayout.SOUTH);
+        dialog.setVisible(true);
     }
 }
