@@ -141,7 +141,7 @@ public class DonHangDAO {
                 psDH.setString(5, dh.getMaGiamGia());
             }
             
-            psDH.setString(6, dh.getTrangThai() != null ? dh.getTrangThai() : "Chờ xử lý"); 
+            psDH.setString(6, dh.getTrangThai() != null ? dh.getTrangThai() : "Chờ xác nhận");
             psDH.setDouble(7, dh.getTongTien());
             psDH.setDouble(8, dh.getPhiShip());
             psDH.setString(9, dh.getHinhThucThanhToan());

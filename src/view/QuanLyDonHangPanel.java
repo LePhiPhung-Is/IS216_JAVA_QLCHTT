@@ -216,7 +216,7 @@ private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.
 
         JPanel pnlDonHang = new JPanel(new BorderLayout());
         pnlDonHang.setBackground(MAIN_BG);
-        pnlDonHang.setBorder(BorderFactory.createTitledBorder("Đơn online chờ xác nhận"));
+        pnlDonHang.setBorder(BorderFactory.createTitledBorder("Đơn online trong ngày"));
         pnlDonHang.add(new JScrollPane(onlineOrderTable), BorderLayout.CENTER);
 
         JPanel pnlChiTiet = new JPanel(new BorderLayout());
@@ -252,10 +252,10 @@ private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.
         onlineOrderDetailModel.setRowCount(0);
 
         String sql = "SELECT MaDH, MaKH, NgayDat, HinhThucThanhToan, TongTien, TrangThai, GhiChu " +
-                     "FROM DONHANG " +
-                     "WHERE LoaiDon = 'ONLINE' " +
-                     "AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý') " +
-                     "ORDER BY NgayDat DESC";
+             "FROM DONHANG " +
+             "WHERE LoaiDon = 'ONLINE' " +
+             "AND TRUNC(NgayDat) = TRUNC(SYSDATE) " +
+             "ORDER BY NgayDat DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -314,7 +314,12 @@ private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.
         if (JOptionPane.showConfirmDialog(this, "Bạn có chắc muốn xác nhận đơn hàng [" + maDH + "] không?", 
             "Xác nhận đơn online", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
 
-        String sql = "UPDATE DONHANG SET TrangThai = 'Đã xác nhận' WHERE MaDH = ? AND LoaiDon = 'ONLINE' AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý')";
+        String sql = "UPDATE DONHANG " +
+             "SET TrangThai = 'Đã xác nhận', " +
+             "    GhiChu = 'Đơn hàng đã được xác nhận' " +
+             "WHERE MaDH = ? " +
+             "AND LoaiDon = 'ONLINE' " +
+             "AND TRIM(TrangThai) IN ('Chờ xác nhận', 'Chờ xử lý')";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

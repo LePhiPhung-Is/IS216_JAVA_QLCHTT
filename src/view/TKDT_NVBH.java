@@ -36,6 +36,7 @@ public class TKDT_NVBH extends JPanel {
     private JTable tableOrders;
     private DefaultTableModel model;
     private JLabel lblTongTienHienThi;
+private JLabel lblSoDonHienThi;
     private ChartPanel pnlBarChart, pnlPieChart;
 
     public TKDT_NVBH() {
@@ -133,11 +134,22 @@ public class TKDT_NVBH extends JPanel {
             }
         });
 
-        lblTongTienHienThi = new JLabel("Tổng tiền: 0 VNĐ");
-        lblTongTienHienThi.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblTongTienHienThi.setForeground(new Color(178, 34, 34));
-        lblTongTienHienThi.setBorder(new EmptyBorder(10, 0, 0, 0));
-        pnlTable.add(lblTongTienHienThi, BorderLayout.SOUTH);
+        JPanel pnlSummary = new JPanel(new GridLayout(1, 2, 20, 0));
+pnlSummary.setOpaque(false);
+pnlSummary.setBorder(new EmptyBorder(10, 0, 0, 0));
+
+lblSoDonHienThi = new JLabel("Số đơn: 0");
+lblSoDonHienThi.setFont(new Font("Segoe UI", Font.BOLD, 18));
+lblSoDonHienThi.setForeground(new Color(0, 102, 204));
+
+lblTongTienHienThi = new JLabel("Tổng tiền: 0 VNĐ");
+lblTongTienHienThi.setFont(new Font("Segoe UI", Font.BOLD, 18));
+lblTongTienHienThi.setForeground(new Color(178, 34, 34));
+
+pnlSummary.add(lblSoDonHienThi);
+pnlSummary.add(lblTongTienHienThi);
+
+pnlTable.add(pnlSummary, BorderLayout.SOUTH);
 
         tabbedPane.addTab(" Danh Sách Đơn Hàng", pnlTable);
 
@@ -251,7 +263,10 @@ public class TKDT_NVBH extends JPanel {
 
     // Cập nhật tham số loaiDon vào truy vấn
     private void queryData(Timestamp tsTu, Timestamp tsDen, String loaiDon) {
-        model.setRowCount(0); long tong = 0; int stt = 1;
+        model.setRowCount(0);
+long tong = 0;
+int stt = 1;
+int soDon = 0;
         
         String sql = "SELECT MaDH, TO_CHAR(NgayDat, 'DD/MM/YYYY HH24:MI:SS') as Ngay, LoaiDon, MaNV, TongTien " +
                      "FROM DONHANG WHERE NgayDat >= ? AND NgayDat <= ? AND TrangThai IN (N'Đã hoàn thành', N'Đã giao')";
@@ -273,10 +288,11 @@ public class TKDT_NVBH extends JPanel {
             ResultSet rs = pstmt.executeQuery();
             DecimalFormat df = new DecimalFormat("#,###");
             while (rs.next()) {
-                long val = rs.getLong("TongTien"); tong += val;
+                long val = rs.getLong("TongTien"); tong += val; soDon++;
                 // Đổ dữ liệu khớp với số lượng cột mới
                 model.addRow(new Object[]{stt++, rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), df.format(val)});
             }
+            lblSoDonHienThi.setText("Số đơn: " + soDon);
             lblTongTienHienThi.setText("Tổng tiền: " + df.format(tong) + " VNĐ");
         } catch (SQLException ex) { ex.printStackTrace(); }
     }
