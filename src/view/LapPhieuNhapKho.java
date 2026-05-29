@@ -14,8 +14,8 @@ import java.sql.*;
 public class LapPhieuNhapKho extends JPanel {
     private JComboBox<String> cbNCC, cbSanPham;
     private JTextField txtSoLuong, txtDonGia, txtTongTienPhieu;
-    private JTable tableDetails;
-    private DefaultTableModel modelDetails;
+    private JTable tableDetails, tablePhieuNhap;
+private DefaultTableModel modelDetails, modelPhieuNhap;
     private JButton btnAddToList, btnDeleteFromList, btnComplete;
 
     // Màu sắc đồng bộ với UI chung của Chiến
@@ -32,6 +32,7 @@ public class LapPhieuNhapKho extends JPanel {
         initComponents();
         loadNCCData();
         loadProductData();
+        loadPhieuNhapGanDay();
     }
 
     private void initComponents() {
@@ -73,8 +74,42 @@ public class LapPhieuNhapKho extends JPanel {
         JPanel pnlCenter = new JPanel(new BorderLayout(0, 15));
         pnlCenter.setBackground(MAIN_BG);
         pnlCenter.add(pnlInput, BorderLayout.NORTH);
-        pnlCenter.add(new JScrollPane(tableDetails), BorderLayout.CENTER);
-        add(pnlCenter, BorderLayout.CENTER);
+
+// Bảng chi tiết phiếu đang lập
+JPanel pnlDangLap = new JPanel(new BorderLayout());
+pnlDangLap.setBackground(MAIN_BG);
+pnlDangLap.setBorder(new TitledBorder(
+        BorderFactory.createLineBorder(BRAND_GOLD),
+        "Danh sách sản phẩm trong phiếu đang lập"
+));
+pnlDangLap.add(new JScrollPane(tableDetails), BorderLayout.CENTER);
+
+// Bảng phiếu nhập đã lập
+String[] colsPN = {"Mã PN", "Mã NV", "Mã NCC", "Ngày nhập", "Tổng tiền", "Ghi chú"};
+modelPhieuNhap = new DefaultTableModel(colsPN, 0) {
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return false;
+    }
+};
+tablePhieuNhap = new JTable(modelPhieuNhap);
+tablePhieuNhap.setRowHeight(28);
+
+JPanel pnlDaLap = new JPanel(new BorderLayout());
+pnlDaLap.setBackground(MAIN_BG);
+pnlDaLap.setBorder(new TitledBorder(
+        BorderFactory.createLineBorder(BRAND_GOLD),
+        "Danh sách phiếu nhập đã lập"
+));
+pnlDaLap.add(new JScrollPane(tablePhieuNhap), BorderLayout.CENTER);
+
+// Chia đôi màn hình: trên là phiếu đang lập, dưới là phiếu đã lập
+JSplitPane splitPane = new JSplitPane(JSplitPane.VERTICAL_SPLIT, pnlDangLap, pnlDaLap);
+splitPane.setDividerLocation(260);
+splitPane.setResizeWeight(0.55);
+
+pnlCenter.add(splitPane, BorderLayout.CENTER);
+add(pnlCenter, BorderLayout.CENTER);
 
         // --- Bottom: Tổng tiền & Nút bấm ---
         JPanel pnlFooter = new JPanel(new BorderLayout());
@@ -226,11 +261,50 @@ public class LapPhieuNhapKho extends JPanel {
 
         // 4. Nếu thành công, Reset UI
         if (thongQua) {
-            modelDetails.setRowCount(0); 
-            txtTongTienPhieu.setText("0"); 
-            txtSoLuong.setText("");
-            txtDonGia.setText("");
-            JOptionPane.showMessageDialog(this, "Lập phiếu nhập kho thành công!");
-        }
+    modelDetails.setRowCount(0); 
+    txtTongTienPhieu.setText("0"); 
+    txtSoLuong.setText("");
+    txtDonGia.setText("");
+
+    loadPhieuNhapGanDay();
+
+    JOptionPane.showMessageDialog(this, "Lập phiếu nhập kho thành công! Phiếu đã được lưu và hiển thị ở bảng bên dưới.");
+}
     }
+    private void loadPhieuNhapGanDay() {
+    if (modelPhieuNhap == null) return;
+
+    modelPhieuNhap.setRowCount(0);
+
+    String sql = """
+        SELECT MaPN, MaNV, MaNCC, NgayNhap, TongTien, GhiChu
+        FROM PHIEUNHAP
+        ORDER BY NgayNhap DESC, MaPN DESC
+    """;
+
+    try (Connection conn = src.database.DatabaseConnection.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            modelPhieuNhap.addRow(new Object[]{
+                    rs.getString("MaPN"),
+                    rs.getString("MaNV"),
+                    rs.getString("MaNCC"),
+                    rs.getTimestamp("NgayNhap"),
+                    rs.getDouble("TongTien"),
+                    rs.getString("GhiChu")
+            });
+        }
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(
+                this,
+                "Lỗi tải danh sách phiếu nhập: " + e.getMessage(),
+                "Lỗi",
+                JOptionPane.ERROR_MESSAGE
+        );
+    }
+}
 }

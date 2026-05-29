@@ -8,6 +8,10 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import src.database.DatabaseConnection;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 
 public class NV_Kho_UI extends JFrame {
 
@@ -287,34 +291,230 @@ public class NV_Kho_UI extends JFrame {
 
     // ================= UI: KIỂM KÊ KHO =================
     private JPanel createKiemKeKhoPanel() {
-        JPanel panel = new JPanel(new BorderLayout(20, 20));
-        panel.setBackground(MAIN_BG);
-        panel.setBorder(new EmptyBorder(20, 30, 20, 30));
+    JPanel panel = new JPanel(new BorderLayout(20, 20));
+    panel.setBackground(MAIN_BG);
+    panel.setBorder(new EmptyBorder(20, 30, 20, 30));
 
-        JLabel title = new JLabel("KIỂM KÊ KHO");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        panel.add(title, BorderLayout.NORTH);
+    JLabel title = new JLabel("KIỂM KÊ KHO");
+    title.setFont(new Font("Segoe UI", Font.BOLD, 24));
+    panel.add(title, BorderLayout.NORTH);
 
-        String[] columns = {"Mã SP", "Tên Sản Phẩm", "Tồn Hệ Thống", "Tồn Thực Tế", "Chênh Lệch", "Lý Do"};
-        Object[][] data = {};
-        DefaultTableModel model = new DefaultTableModel(data, columns);
-        JTable table = new JTable(model);
-        JScrollPane scrollPane = new JScrollPane(table);
-        panel.add(scrollPane, BorderLayout.CENTER);
+    String[] columns = {
+        "Mã SP", 
+        "Tên Sản Phẩm", 
+        "Tồn Hệ Thống", 
+        "Tồn Thực Tế", 
+        "Chênh Lệch", 
+        "Lý Do"
+    };
 
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottomPanel.setBackground(MAIN_BG);
-        JButton btnCalc = new JButton("Tính Chênh Lệch");
-        JButton btnSave = new JButton("Xác Nhận Kiểm Kê");
-        btnSave.setBackground(BRAND_GOLD);
-        btnSave.setForeground(Color.BLACK);
+    DefaultTableModel model = new DefaultTableModel(columns, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            // Chỉ cho sửa cột Tồn Thực Tế và Lý Do
+            return column == 3 || column == 5;
+        }
+    };
 
-        bottomPanel.add(btnCalc);
-        bottomPanel.add(btnSave);
-        panel.add(bottomPanel, BorderLayout.SOUTH);
+    JTable table = new JTable(model);
+    table.setRowHeight(28);
+    JScrollPane scrollPane = new JScrollPane(table);
+    panel.add(scrollPane, BorderLayout.CENTER);
 
-        return panel;
+    JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    bottomPanel.setBackground(MAIN_BG);
+
+    JButton btnLoad = new JButton("Tải dữ liệu kho");
+    JButton btnCalc = new JButton("Tính chênh lệch");
+    JButton btnSave = new JButton("Xác nhận kiểm kê");
+
+    btnLoad.setBackground(BRAND_GOLD);
+    btnLoad.setForeground(Color.BLACK);
+
+    btnCalc.setBackground(new Color(52, 152, 219));
+    btnCalc.setForeground(Color.BLACK);
+
+    btnSave.setBackground(new Color(46, 204, 113));
+    btnSave.setForeground(Color.BLACK);
+
+    bottomPanel.add(btnLoad);
+    bottomPanel.add(btnCalc);
+    bottomPanel.add(btnSave);
+    panel.add(bottomPanel, BorderLayout.SOUTH);
+
+    // Load dữ liệu sản phẩm từ bảng SANPHAM
+    btnLoad.addActionListener(e -> {
+        loadDuLieuKiemKe(model);
+    });
+
+    // Tính chênh lệch giữa tồn thực tế và tồn hệ thống
+    btnCalc.addActionListener(e -> {
+        tinhChenhLechKiemKe(model);
+    });
+
+    // Cập nhật lại tồn kho theo số lượng thực tế
+    btnSave.addActionListener(e -> {
+        xacNhanKiemKe(model);
+    });
+
+    // Tự load dữ liệu khi mở tab kiểm kê
+    loadDuLieuKiemKe(model);
+
+    return panel;
+}
+private void loadDuLieuKiemKe(DefaultTableModel model) {
+    model.setRowCount(0);
+
+    String sql = """
+        SELECT MaSP, TenSP, SoLuongTon
+        FROM SANPHAM
+        ORDER BY MaSP
+    """;
+
+    try (Connection conn = DatabaseConnection.getConnection();
+         PreparedStatement ps = conn.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            int tonHeThong = rs.getInt("SoLuongTon");
+
+            model.addRow(new Object[]{
+                rs.getString("MaSP"),
+                rs.getString("TenSP"),
+                tonHeThong,
+                tonHeThong,   // mặc định tồn thực tế = tồn hệ thống
+                0,
+                ""
+            });
+        }
+
+    } catch (Exception e) {
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(
+            this,
+            "Lỗi tải dữ liệu kiểm kê kho: " + e.getMessage(),
+            "Lỗi",
+            JOptionPane.ERROR_MESSAGE
+        );
     }
+}
+private void tinhChenhLechKiemKe(DefaultTableModel model) {
+    try {
+        for (int i = 0; i < model.getRowCount(); i++) {
+            int tonHeThong = Integer.parseInt(model.getValueAt(i, 2).toString());
+            int tonThucTe = Integer.parseInt(model.getValueAt(i, 3).toString());
+
+            int chenhLech = tonThucTe - tonHeThong;
+            model.setValueAt(chenhLech, i, 4);
+
+            if (chenhLech > 0 && model.getValueAt(i, 5).toString().trim().isEmpty()) {
+                model.setValueAt("Dư hàng khi kiểm kê", i, 5);
+            } else if (chenhLech < 0 && model.getValueAt(i, 5).toString().trim().isEmpty()) {
+                model.setValueAt("Thiếu hàng khi kiểm kê", i, 5);
+            } else if (chenhLech == 0) {
+                model.setValueAt("", i, 5);
+            }
+        }
+
+        JOptionPane.showMessageDialog(this, "Đã tính chênh lệch kiểm kê!");
+
+    } catch (NumberFormatException e) {
+        JOptionPane.showMessageDialog(
+            this,
+            "Tồn thực tế phải là số nguyên!",
+            "Lỗi nhập liệu",
+            JOptionPane.WARNING_MESSAGE
+        );
+    }
+}
+private void xacNhanKiemKe(DefaultTableModel model) {
+    if (model.getRowCount() == 0) {
+        JOptionPane.showMessageDialog(this, "Chưa có dữ liệu kiểm kê!");
+        return;
+    }
+
+    int confirm = JOptionPane.showConfirmDialog(
+        this,
+        "Xác nhận cập nhật tồn kho theo số lượng thực tế?",
+        "Xác nhận kiểm kê",
+        JOptionPane.YES_NO_OPTION
+    );
+
+    if (confirm != JOptionPane.YES_OPTION) {
+        return;
+    }
+
+    String sql = """
+        UPDATE SANPHAM
+        SET SoLuongTon = ?
+        WHERE MaSP = ?
+    """;
+
+    Connection conn = null;
+
+    try {
+        conn = DatabaseConnection.getConnection();
+        conn.setAutoCommit(false);
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < model.getRowCount(); i++) {
+                String maSP = model.getValueAt(i, 0).toString();
+                int tonThucTe = Integer.parseInt(model.getValueAt(i, 3).toString());
+
+                if (tonThucTe < 0) {
+                    JOptionPane.showMessageDialog(
+                        this,
+                        "Tồn thực tế không được âm ở sản phẩm: " + maSP,
+                        "Lỗi",
+                        JOptionPane.WARNING_MESSAGE
+                    );
+                    conn.rollback();
+                    return;
+                }
+
+                ps.setInt(1, tonThucTe);
+                ps.setString(2, maSP);
+                ps.addBatch();
+            }
+
+            ps.executeBatch();
+        }
+
+        conn.commit();
+
+        JOptionPane.showMessageDialog(this, "Xác nhận kiểm kê và cập nhật tồn kho thành công!");
+
+        // Load lại để thấy tồn hệ thống mới
+        loadDuLieuKiemKe(model);
+
+    } catch (Exception e) {
+        if (conn != null) {
+            try {
+                conn.rollback();
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
+
+        e.printStackTrace();
+        JOptionPane.showMessageDialog(
+            this,
+            "Lỗi xác nhận kiểm kê: " + e.getMessage(),
+            "Lỗi",
+            JOptionPane.ERROR_MESSAGE
+        );
+
+    } finally {
+        if (conn != null) {
+            try {
+                conn.setAutoCommit(true);
+                conn.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
 
     // ================= UI: THỐNG KÊ HÀNG TỒN =================
     private JPanel createThongKePanel() {
