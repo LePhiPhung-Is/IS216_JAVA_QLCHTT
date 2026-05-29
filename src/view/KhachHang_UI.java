@@ -123,6 +123,7 @@ public class KhachHang_UI extends JFrame {
         menuPanel.add(createMenuItem("LỊCH SỬ & HỦY ĐƠN", "history"));
         menuPanel.add(createMenuItem("ĐỀ XUẤT CHO BẠN", "recommend"));
         menuPanel.add(createMenuItem("CẬP NHẬT HỒ SƠ", "profile"));
+        menuPanel.add(createMenuItem("HƯỚNG DẪN SỬ DỤNG", "chatbox"));
 
         JPanel dividerContainer = new JPanel();
         dividerContainer.setBackground(SIDEBAR_BG); 
@@ -190,11 +191,14 @@ public class KhachHang_UI extends JFrame {
             
             @Override public void mouseClicked(MouseEvent e) {
                 if (cardName.equals("logout")) {
-                    if (JOptionPane.showConfirmDialog(null, "Bạn có muốn đăng xuất?", "Xác nhận", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                        dispose(); 
-                        new src.view.LoginUI().setVisible(true); // Nhớ import đúng LoginUI của bạn nhé
-                    }
-                } else {
+    if (JOptionPane.showConfirmDialog(null, "Bạn có muốn đăng xuất?", "Xác nhận", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+        dispose(); 
+        new src.view.LoginUI().setVisible(true);
+    }
+} else if (cardName.equals("chatbox")) {
+    ChatBoxHuongDan chat = new ChatBoxHuongDan(KhachHang_UI.this);
+    chat.setVisible(true);
+} else {
                     // CƠ CHẾ REFRESH REAL-TIME: TẠO MỚI PANEL KHI CLICK MENU ĐỂ CẬP NHẬT DỮ LIỆU
                     try {
                         switch (cardName) {
