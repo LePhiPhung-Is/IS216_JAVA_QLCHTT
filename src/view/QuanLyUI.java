@@ -29,11 +29,10 @@ public class QuanLyUI extends JFrame {
         this.currentUser = tk; // Nhận dữ liệu từ LoginUI truyền sang
 
         setTitle("Dashboard - Quản Lý Cửa Hàng");
-        setSize(1200, 700);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
-
+setUndecorated(true);
+setExtendedState(JFrame.MAXIMIZED_BOTH);
+setDefaultCloseOperation(EXIT_ON_CLOSE);
+setLayout(new BorderLayout());
         // ================= SIDEBAR =================
         JPanel sidebar = new JPanel();
         sidebar.setPreferredSize(new Dimension(280, 700));
@@ -82,7 +81,7 @@ public class QuanLyUI extends JFrame {
         );
 
         // ===== XỬ LÝ ẢNH AVATAR/LOGO =====
-        JLabel avatar = new JLabel("", SwingConstants.CENTER); // <-- Đã fix lỗi constructor
+        JLabel avatar = new JLabel("", SwingConstants.CENTER); 
         avatar.setPreferredSize(new Dimension(80, 80));
         avatar.setMaximumSize(new Dimension(80, 80));
         avatar.setMinimumSize(new Dimension(80, 80));
@@ -136,7 +135,7 @@ public class QuanLyUI extends JFrame {
         menuPanel.setBackground(SIDEBAR_BG);
         menuPanel.setBorder(new EmptyBorder(20, 0, 0, 0));
 
-        // ===== Menu (Đã cập nhật theo yêu cầu của bạn) =====
+        // ===== Menu =====
         menuPanel.add(createMenuItem("QUẢN LÝ NHÂN VIÊN"));
         menuPanel.add(createMenuItem("QUẢN LÝ NHÀ CUNG CẤP"));
         menuPanel.add(createMenuItem("QUẢN LÝ KHUYẾN MÃI"));
@@ -218,14 +217,16 @@ public class QuanLyUI extends JFrame {
                     newPanel = new QuanLyKhuyenMai();
                     break;
                 case "THỐNG KÊ DOANH THU":
-                    newPanel = new ThongKeDoanhThu(); 
+                    newPanel = new ThongKeDoanhThu(currentUser); 
                     break;
                 case "THỐNG KÊ HÀNG TỒN":
-                    newPanel = new ThongKeHangTon(); 
+                    // SỬA LỖI: Truyền trực tiếp đối tượng currentUser vào giống ThongKeDoanhThu
+                    newPanel = new ThongKeHangTon(currentUser); 
                     break;
             }
         } catch (Exception ex) {
             System.out.println("Tính năng chưa được hoàn thiện hoặc panel chưa tạo.");
+            ex.printStackTrace();
         }
 
         if (newPanel != null) {
@@ -288,5 +289,4 @@ public class QuanLyUI extends JFrame {
 
         return panel;
     }
- 
 }

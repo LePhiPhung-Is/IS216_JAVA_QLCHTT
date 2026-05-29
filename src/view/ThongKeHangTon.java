@@ -1,6 +1,8 @@
 package src.view;
 
 import src.database.DatabaseConnection;
+import src.model.TaiKhoan; // Thêm import model TaiKhoan
+
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
@@ -18,6 +20,10 @@ import java.util.Date;
  * Sinh viên thực hiện: ĐOÀN XUÂN CHIẾN - MSSV: 24520217
  */
 public class ThongKeHangTon extends JPanel {
+    
+    // Thêm biến lưu trữ tài khoản
+    private TaiKhoan tkDangNhap; 
+    
     private JComboBox<String> cbDanhMuc;
     private JButton btnThongKe, btnXuatBaoCao;
     private JTable tableKetQua;
@@ -26,7 +32,10 @@ public class ThongKeHangTon extends JPanel {
 
     private final Color BRAND_GOLD = new Color(212, 175, 55);
 
-    public ThongKeHangTon() {
+    // Cập nhật Constructor nhận vào đối tượng TaiKhoan
+    public ThongKeHangTon(TaiKhoan tk) {
+        this.tkDangNhap = tk;
+        
         setLayout(new BorderLayout(15, 15));
         setBorder(new EmptyBorder(20, 20, 20, 20));
         setBackground(new Color(244, 247, 246));
@@ -115,56 +124,55 @@ public class ThongKeHangTon extends JPanel {
      * CẬP NHẬT TRUY VẤN VỚI CẤU TRÚC BẢNG TRUNG GIAN N-N
      */
     private void queryStockNow() {
-    model.setRowCount(0);
-    int tong = 0;
-    int stt = 1;
-    String selected = (String) cbDanhMuc.getSelectedItem();
+        model.setRowCount(0);
+        int tong = 0;
+        int stt = 1;
+        String selected = (String) cbDanhMuc.getSelectedItem();
 
-    // BUG FIX 1: Tách rõ 2 câu SQL, tránh nối chuỗi lỗi khoảng trắng
-    final String sqlAll = 
-        "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
-        "FROM SANPHAM s " +
-        "ORDER BY s.SoLuongTon DESC";
-
-    final String sqlFiltered =
+        // BUG FIX 1: Tách rõ 2 câu SQL, tránh nối chuỗi lỗi khoảng trắng
+        final String sqlAll = 
             "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
             "FROM SANPHAM s " +
-            "JOIN DANHMUC d ON s.MaDM = d.MaDM " + // Nối trực tiếp, bỏ bảng trung gian đi
-            "WHERE d.TenDM = ? " +           
             "ORDER BY s.SoLuongTon DESC";
 
-    boolean isFiltered = selected != null && !selected.equals("Tất cả");
-    String sql = isFiltered ? sqlFiltered : sqlAll;
+        final String sqlFiltered =
+                "SELECT s.MaSP, s.TenSP, s.SoLuongTon " +
+                "FROM SANPHAM s " +
+                "JOIN DANHMUC d ON s.MaDM = d.MaDM " + // Nối trực tiếp, bỏ bảng trung gian đi
+                "WHERE d.TenDM = ? " +           
+                "ORDER BY s.SoLuongTon DESC";
 
-    // BUG FIX 2: Gom Connection + PreparedStatement + ResultSet vào 1 try-with-resources
-    try (Connection conn = DatabaseConnection.getConnection();
-         PreparedStatement pstmt = conn.prepareStatement(sql);
-         // Truyền tham số TRƯỚC khi executeQuery, rồi mới lấy ResultSet
-    ) {
-        if (isFiltered) {
-            pstmt.setString(1, selected);
-        }
+        boolean isFiltered = selected != null && !selected.equals("Tất cả");
+        String sql = isFiltered ? sqlFiltered : sqlAll;
 
-        try (ResultSet rs = pstmt.executeQuery()) {
-            while (rs.next()) {
-                int sl = rs.getInt("SoLuongTon");
-                tong += sl;
-                model.addRow(new Object[]{
-                    stt++,
-                    rs.getString("MaSP"),
-                    rs.getString("TenSP"),
-                    sl
-                });
+        // BUG FIX 2: Gom Connection + PreparedStatement + ResultSet vào 1 try-with-resources
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql);
+        ) {
+            if (isFiltered) {
+                pstmt.setString(1, selected);
             }
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    int sl = rs.getInt("SoLuongTon");
+                    tong += sl;
+                    model.addRow(new Object[]{
+                        stt++,
+                        rs.getString("MaSP"),
+                        rs.getString("TenSP"),
+                        sl
+                    });
+                }
+            }
+
+            lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
+
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Lỗi cập nhật dữ liệu: " + ex.getMessage());
         }
-
-        lblTongSoLuong.setText("Tổng số lượng tồn kho hiện tại: " + tong);
-
-    } catch (SQLException ex) {
-        ex.printStackTrace();
-        JOptionPane.showMessageDialog(this, "Lỗi cập nhật dữ liệu: " + ex.getMessage());
     }
-}
 
     private void moCuaSoXemTruoc() {
         JDialog dialog = new JDialog((Frame) null, "Xem trước báo cáo tồn kho", true);
@@ -211,6 +219,10 @@ public class ThongKeHangTon extends JPanel {
 
     private String generatePreviewContent() {
         String ngayGioHienTai = new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date());
+        
+        // Lấy tên nhân viên tự động từ tài khoản đăng nhập
+        String tenNV = (tkDangNhap != null && tkDangNhap.getTenNV() != null) ? tkDangNhap.getTenNV() : "Chưa có tên";
+        
         StringBuilder sb = new StringBuilder();
         sb.append("<html><body style='font-family: Arial; padding: 20px;'>");
         sb.append("<div style='text-align: center;'>");
@@ -227,12 +239,17 @@ public class ThongKeHangTon extends JPanel {
         sb.append("</table>");
         sb.append("<div style='text-align: right; margin-top: 30px;'>");
         sb.append("<p><b>").append(lblTongSoLuong.getText()).append("</b></p>");
-        sb.append("<p>Người lập biểu: <b>Đoàn Xuân Chiến</b></p></div></body></html>");
+        // Thay chữ cứng bằng biến Tên NV
+        sb.append("<p>Người lập biểu: <b>").append(tenNV).append("</b></p></div></body></html>");
         return sb.toString();
     }
 
     private String generateCSVContent() {
         String ngayGio = new SimpleDateFormat("dd/MM/yyyy HH:mm").format(new Date());
+        
+        // Lấy tên nhân viên tự động từ tài khoản đăng nhập
+        String tenNV = (tkDangNhap != null && tkDangNhap.getTenNV() != null) ? tkDangNhap.getTenNV() : "Chưa có tên";
+        
         StringBuilder sb = new StringBuilder();
         sb.append("CỬA HÀNG BEAUTY SHOP\nBÁO CÁO TỒN KHO HIỆN TẠI\nThời điểm: ").append(ngayGio).append("\n\n");
         sb.append("STT,Mã SP,Tên Sản Phẩm,Số Lượng Tồn\n");
@@ -240,7 +257,7 @@ public class ThongKeHangTon extends JPanel {
             sb.append(model.getValueAt(i, 0)).append(",").append(model.getValueAt(i, 1)).append(",")
               .append(model.getValueAt(i, 2)).append(",").append(model.getValueAt(i, 3)).append("\n");
         }
-        sb.append("\n").append(lblTongSoLuong.getText()).append("\nNgười lập biểu: Đoàn Xuân Chiến\n");
+        sb.append("\n").append(lblTongSoLuong.getText()).append("\nNgười lập biểu: ").append(tenNV).append("\n");
         return sb.toString();
     }
 

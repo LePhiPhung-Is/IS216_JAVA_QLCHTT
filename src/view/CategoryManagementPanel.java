@@ -44,13 +44,12 @@ public class CategoryManagementPanel extends JPanel {
     private static final String[] CAT_COLS  = {"Mã DM", "Tên danh mục", "Số sản phẩm", "Trạng thái", "Thao tác"};
     private static final int CAT_COL_ACTION = 4;
 
-    // ===== BẢNG CHI TIẾT =====
+    // ===== BẢNG CHI TIẾT (Đã xóa cột Thao tác) =====
     private DefaultTableModel detailTableModel;
     private JLabel            detailTitleLabel;
     private JLabel            detailCountLabel;
-    private static final String[] DETAIL_COLS       = {"Mã SP", "Tên sản phẩm", "Giá bán", "Hiển thị", "Thao tác"};
+    private static final String[] DETAIL_COLS       = {"Mã SP", "Tên sản phẩm", "Giá bán", "Hiển thị"};
     private static final int      DETAIL_COL_TOGGLE = 3;
-    private static final int      DETAIL_COL_DELETE = 4;
 
     // =====================================================================
     public CategoryManagementPanel() {
@@ -243,38 +242,38 @@ public class CategoryManagementPanel extends JPanel {
 
             // Xóa danh mục
             deleteBtn.addActionListener(e -> {
-    fireEditingStopped();
+                fireEditingStopped();
 
-    if (currentRow >= danhSachDM.size()) return;
+                if (currentRow >= danhSachDM.size()) return;
 
-    DanhMuc dm = danhSachDM.get(currentRow);
+                DanhMuc dm = danhSachDM.get(currentRow);
 
-    int confirm = JOptionPane.showConfirmDialog(
-            CategoryManagementPanel.this,
-            "Xóa danh mục \"" + dm.getTenDM() + "\"?\nHành động này không thể hoàn tác.",
-            "Xác nhận xóa",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE
-    );
+                int confirm = JOptionPane.showConfirmDialog(
+                        CategoryManagementPanel.this,
+                        "Xóa danh mục \"" + dm.getTenDM() + "\"?\nHành động này không thể hoàn tác.",
+                        "Xác nhận xóa",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE
+                );
 
-    if (confirm == JOptionPane.YES_OPTION) {
+                if (confirm == JOptionPane.YES_OPTION) {
 
-        // ✅ GỌI DAO TRƯỚC
-        boolean ok = new DanhMucDAO().delete(dm.getMaDM());
+                    // ✅ GỌI DAO TRƯỚC
+                    boolean ok = new DanhMucDAO().delete(dm.getMaDM());
 
-        if (ok) {
-            danhSachDM.remove(currentRow);   // xóa khỏi list
-            refreshCatTable();               // reload UI
-        } else {
-            JOptionPane.showMessageDialog(
-                    CategoryManagementPanel.this,
-                    "Xóa thất bại!",
-                    "Lỗi",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
-    }
-});
+                    if (ok) {
+                        danhSachDM.remove(currentRow);   // xóa khỏi list
+                        refreshCatTable();               // reload UI
+                    } else {
+                        JOptionPane.showMessageDialog(
+                                CategoryManagementPanel.this,
+                                "Xóa thất bại!",
+                                "Lỗi",
+                                JOptionPane.ERROR_MESSAGE
+                        );
+                    }
+                }
+            });
 
             panel.add(editBtn);
             panel.add(deleteBtn);
@@ -302,7 +301,6 @@ public class CategoryManagementPanel extends JPanel {
 
     // =====================================================================
     //  DIALOG — THÊM / SỬA DANH MỤC
-    //  existing = null → thêm mới | existing != null → sửa (form có sẵn dữ liệu)
     // =====================================================================
 
     private void openCategoryDialog(DanhMuc existing) {
@@ -373,21 +371,18 @@ public class CategoryManagementPanel extends JPanel {
                         "Lỗi", JOptionPane.ERROR_MESSAGE);
                 }
             } else {
-    DanhMuc newDM = new DanhMuc(maDM, tenDM);
-    boolean ok = new DanhMucDAO().insert(newDM);
-    if (ok) {
-        danhSachDM.add(newDM);
-        refreshCatTable();
-        dialog.dispose();
-    } else {
-        JOptionPane.showMessageDialog(dialog,
-            "Thêm danh mục thất bại! Mã có thể đã tồn tại.",
-            "Lỗi", JOptionPane.ERROR_MESSAGE);
-    }
-}
-
-            refreshCatTable();
-            dialog.dispose();
+                DanhMuc newDM = new DanhMuc(maDM, tenDM);
+                boolean ok = new DanhMucDAO().insert(newDM);
+                if (ok) {
+                    danhSachDM.add(newDM);
+                    refreshCatTable();
+                    dialog.dispose();
+                } else {
+                    JOptionPane.showMessageDialog(dialog,
+                        "Thêm danh mục thất bại! Mã có thể đã tồn tại.",
+                        "Lỗi", JOptionPane.ERROR_MESSAGE);
+                }
+            }
         });
 
         btnRow.add(cancelBtn);
@@ -459,7 +454,7 @@ public class CategoryManagementPanel extends JPanel {
     private JScrollPane buildDetailTable() {
         detailTableModel = new DefaultTableModel(DETAIL_COLS, 0) {
             @Override public boolean isCellEditable(int r, int c) {
-                return c == DETAIL_COL_TOGGLE || c == DETAIL_COL_DELETE;
+                return c == DETAIL_COL_TOGGLE;
             }
             @Override public Class<?> getColumnClass(int c) {
                 return c == DETAIL_COL_TOGGLE ? Boolean.class : String.class;
@@ -496,7 +491,6 @@ public class CategoryManagementPanel extends JPanel {
         detailTable.getColumnModel().getColumn(1).setPreferredWidth(280);
         detailTable.getColumnModel().getColumn(2).setPreferredWidth(130);
         detailTable.getColumnModel().getColumn(3).setPreferredWidth(130);
-        detailTable.getColumnModel().getColumn(4).setPreferredWidth(110);
 
         // Renderer cột Hiển thị — nút toggle xanh/xám
         detailTable.getColumnModel().getColumn(DETAIL_COL_TOGGLE).setCellRenderer(
@@ -509,19 +503,6 @@ public class CategoryManagementPanel extends JPanel {
         );
         detailTable.getColumnModel().getColumn(DETAIL_COL_TOGGLE).setCellEditor(
                 new ToggleButtonEditor()
-        );
-
-        // Renderer cột Thao tác — nút Xóa đỏ
-        detailTable.getColumnModel().getColumn(DETAIL_COL_DELETE).setCellRenderer(
-            (t, value, sel, foc, row, col) -> {
-                JPanel wrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
-                wrap.setBackground(row % 2 == 0 ? ROW_WHITE : ROW_STRIPE);
-                wrap.add(makeDeleteButton());
-                return wrap;
-            }
-        );
-        detailTable.getColumnModel().getColumn(DETAIL_COL_DELETE).setCellEditor(
-                new DeleteProductEditor(detailTable)
         );
 
         JScrollPane scroll = new JScrollPane(detailTable);
@@ -579,7 +560,7 @@ public class CategoryManagementPanel extends JPanel {
                         JOptionPane.showMessageDialog(CategoryManagementPanel.this,
                             "Cập nhật trạng thái thất bại!",
                             "Lỗi", JOptionPane.ERROR_MESSAGE);
-    }
+                    }
                 }
 
                 detailTableModel.setValueAt(curValue, curRow, DETAIL_COL_TOGGLE);
@@ -610,65 +591,6 @@ public class CategoryManagementPanel extends JPanel {
         }
     }
 
-    // Nút xóa SP khỏi danh mục
-    private JButton makeDeleteButton() {
-        JButton btn = new JButton("Xóa");
-        btn.setBackground(DELETE_RED);
-        btn.setForeground(Color.WHITE);
-        btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setBorderPainted(false);
-        btn.setFocusPainted(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setBorder(new EmptyBorder(5, 12, 5, 12));
-        return btn;
-    }
-
-    // Editor xóa sản phẩm khỏi danh mục
-    class DeleteProductEditor extends AbstractCellEditor implements TableCellEditor {
-        private int           curRow;
-        private final JPanel  wrap = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 10));
-        private final JButton btn  = makeDeleteButton();
-
-        DeleteProductEditor(JTable table) {
-            wrap.setOpaque(true);
-            wrap.add(btn);
-
-            btn.addActionListener(e -> {
-                fireEditingStopped();
-                if (dangXemDM == null || curRow >= dangXemDM.getDanhSachSanPham().size()) return;
-
-                SanPham sp = dangXemDM.getDanhSachSanPham().get(curRow);
-                int confirm = JOptionPane.showConfirmDialog(
-                        CategoryManagementPanel.this,
-                        "Bạn có chắc muốn xóa sản phẩm \"" + sp.getTenSP() + "\" khỏi danh mục này?",
-                        "Xác nhận xóa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-
-                if (confirm == JOptionPane.YES_OPTION) {
-                    boolean ok = new DanhMucDAO().xoaSanPhamKhoiDanhMuc(sp.getMaSP());
-                    if (ok) {
-                        dangXemDM.xoaSanPham(sp);
-                        detailTableModel.removeRow(curRow);
-                        updateDetailCount();
-                    } else {
-                        JOptionPane.showMessageDialog(CategoryManagementPanel.this,
-                            "Xóa sản phẩm khỏi danh mục thất bại!",
-                            "Lỗi", JOptionPane.ERROR_MESSAGE);
-                    }
-                }
-            });
-        }
-
-        @Override
-        public Component getTableCellEditorComponent(
-                JTable t, Object value, boolean sel, int row, int col) {
-            curRow = row;
-            wrap.setBackground(row % 2 == 0 ? ROW_WHITE : ROW_STRIPE);
-            return wrap;
-        }
-
-        @Override public Object getCellEditorValue() { return ""; }
-    }
-
     private void showDetailView(DanhMuc dm) {
         detailTitleLabel.setText(dm.getTenDM().toUpperCase());
         refreshDetailTable();
@@ -684,8 +606,7 @@ public class CategoryManagementPanel extends JPanel {
                 sp.getMaSP(),
                 sp.getTenSP(),
                 String.format("%,.0fđ", sp.getGiaBan()),
-                hienThi,
-                ""
+                hienThi
             });
         }
         updateDetailCount();

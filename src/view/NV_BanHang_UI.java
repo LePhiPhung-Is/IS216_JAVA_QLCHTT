@@ -29,13 +29,12 @@ public class NV_BanHang_UI extends JFrame {
     public NV_BanHang_UI(TaiKhoan tk) {
         // Nhận dữ liệu từ LoginUI truyền sang
         this.currentUser = tk; 
-
-        setTitle("Nhân viên bán hàng");
-        setSize(1200, 700);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
-        setResizable(true);
-        setLayout(new BorderLayout());
+setTitle("Nhân viên bán hàng");
+setUndecorated(true);
+setExtendedState(JFrame.MAXIMIZED_BOTH);
+setDefaultCloseOperation(EXIT_ON_CLOSE);
+setLayout(new BorderLayout());
+        
 
         // =====================================================
         // SIDEBAR
@@ -128,6 +127,7 @@ public class NV_BanHang_UI extends JFrame {
         userPanel.add(nameLabel);
         userPanel.add(idLabel); 
         userPanel.add(roleLabel);
+        
         // =====================================================
         // MENU PANEL
         // =====================================================
@@ -145,10 +145,7 @@ public class NV_BanHang_UI extends JFrame {
         // -----------------------------------------------------
         // THÊM CHỨC NĂNG THỐNG KÊ DOANH THU VÀO ĐÂY
         // -----------------------------------------------------
-        menuPanel.add(createMenuItem(
-                "THỐNG KÊ DOANH THU",
-                "statistics"
-        ));
+        menuPanel.add(createMenuItem("THỐNG KÊ DOANH THU", "statistics"));
 
         // =====================================================
         // DIVIDER
@@ -191,9 +188,8 @@ public class NV_BanHang_UI extends JFrame {
         // -----------------------------------------------------
         // KHAI BÁO PANEL THỐNG KÊ MỚI VÀO CARD LAYOUT
         // -----------------------------------------------------
-        content.add(new TKDT_NVBH(), "statistics");
+        content.add(new ThongKeDoanhThu(currentUser), "statistics");
        
-      
         content.add(createPage("ĐĂNG XUẤT"), "logout");
 
         // =====================================================
@@ -293,16 +289,14 @@ public class NV_BanHang_UI extends JFrame {
                             content.add(new QuanLyDonHangPanel(), "order");
                             break;
                         case "revenue":
-                        content.add(new ThongKeDoanhThu(), "revenue");
-                        break;
+                            // Đã truyền currentUser vào để fix lỗi
+                            content.add(new ThongKeDoanhThu(currentUser), "revenue");
+                            break;
                         case "return":
                             content.add(new DoiTraPanel(), "return");
                             break;
-                        // -----------------------------------------------------
-                        // THÊM SWITCH CASE CHO CHỨC NĂNG THỐNG KÊ (Để tự động refresh dữ liệu mới nhất)
-                        // -----------------------------------------------------
                         case "statistics":
-                            content.add(new TKDT_NVBH(), "statistics");
+                            content.add(new ThongKeDoanhThu(currentUser), "statistics");
                             break;
                     }
 

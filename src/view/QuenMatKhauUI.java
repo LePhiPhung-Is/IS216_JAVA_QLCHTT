@@ -137,7 +137,7 @@ public class QuenMatKhauUI extends JFrame {
         panel.add(txtPass);
 
         JLabel lblConfirm = new JLabel("Xác nhận mật khẩu:");
-        lblConfirm.setForeground(Color.WHITE);
+        lblConfirm.setForeground(Color.BLACK);
         lblConfirm.setBounds(40, 300, 150, 20);
         panel.add(lblConfirm);
 
@@ -148,14 +148,14 @@ public class QuenMatKhauUI extends JFrame {
         JButton btnXacNhan = new JButton("Xác nhận");
         btnXacNhan.setBounds(40, 380, 125, 40); 
         btnXacNhan.setBackground(new Color(50, 50, 50));
-        btnXacNhan.setForeground(Color.WHITE);
+        btnXacNhan.setForeground(Color.BLACK);
         btnXacNhan.setFocusPainted(false);
         panel.add(btnXacNhan);
 
         JButton btnBack = new JButton("Quay lại");
         btnBack.setBounds(175, 380, 125, 40); 
         btnBack.setBackground(new Color(150, 40, 40)); 
-        btnBack.setForeground(Color.WHITE);
+        btnBack.setForeground(Color.BLACK);
         btnBack.setFocusPainted(false);
         panel.add(btnBack);
 

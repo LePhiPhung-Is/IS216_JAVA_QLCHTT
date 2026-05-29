@@ -300,7 +300,7 @@ public class MuaSamPanel extends JPanel {
         txtKhuyenMai.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         JButton btnApDungKM = new JButton("Áp Dụng");
         btnApDungKM.setBackground(new Color(50, 150, 250));
-        btnApDungKM.setForeground(Color.WHITE);
+        btnApDungKM.setForeground(Color.black);
         btnApDungKM.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btnApDungKM.setFocusPainted(false);
 

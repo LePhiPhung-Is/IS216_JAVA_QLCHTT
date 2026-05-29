@@ -93,7 +93,7 @@ private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.
 
         JButton btnTaiQuay = new JButton("Lập đơn hàng tại quầy");
         btnTaiQuay.setBackground(SIDEBAR_BG);
-        btnTaiQuay.setForeground(Color.WHITE);
+        btnTaiQuay.setForeground(Color.BLACK);
         btnTaiQuay.setFont(new Font("Segoe UI", Font.BOLD, 13));
 
         buttonPanel.add(btnOnline);
@@ -568,7 +568,7 @@ private final NumberFormat currencyVN = NumberFormat.getCurrencyInstance(Locale.
 
         JButton btnCheckout = new JButton("THANH TOÁN & IN PDF");
         btnCheckout.setBackground(SIDEBAR_BG);
-        btnCheckout.setForeground(Color.WHITE); 
+        btnCheckout.setForeground(Color.BLACK); 
         btnCheckout.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnCheckout.addActionListener(e -> xuLyThanhToan());
 
