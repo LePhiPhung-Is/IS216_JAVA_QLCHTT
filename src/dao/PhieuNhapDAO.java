@@ -67,9 +67,9 @@ public class PhieuNhapDAO {
                 /* * LƯU Ý QUAN TRỌNG: Bạn cần đối chiếu chỉ số cột (0, 1, 2, 3...) dưới đây 
                  * sao cho khớp chính xác với thứ tự các cột trên JTable giao diện lập phiếu của bạn.
                  */
-                String maSP = tableChiTiet.getValueAt(i, 0).toString(); // Giả định cột 0 là Mã sản phẩm
-                int soLuong = Integer.parseInt(tableChiTiet.getValueAt(i, 1).toString()); // Cột 1 là Số lượng
-                double donGia = Double.parseDouble(tableChiTiet.getValueAt(i, 2).toString()); // Cột 2 là Đơn giá nhập
+                String maSP = tableChiTiet.getValueAt(i, 0).toString().trim();
+int soLuong = Integer.parseInt(tableChiTiet.getValueAt(i, 2).toString().trim());
+double donGia = Double.parseDouble(tableChiTiet.getValueAt(i, 3).toString().trim());
                 
                 // Truyền tham số vào Procedure bảng con
                 csChiTiet.setString(1, maPhieuNhapMoi); // Dùng lại mã phiếu cha vừa lấy ở bước 2

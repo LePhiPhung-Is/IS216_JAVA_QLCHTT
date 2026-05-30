@@ -221,7 +221,7 @@ public class QuanLyUI extends JFrame {
                     newPanel = new ThongKeDoanhThu(); 
                     break;
                 case "THỐNG KÊ HÀNG TỒN":
-                    newPanel = new ThongKeHangTon(); 
+                    newPanel = new ThongKeHangTon(currentUser); 
                     break;
             }
         } catch (Exception ex) {

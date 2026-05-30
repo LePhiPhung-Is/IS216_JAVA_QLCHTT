@@ -169,7 +169,7 @@ public class NV_Kho_UI extends JFrame {
         content.add(createKiemKeKhoPanel(), "kiemke");
         
         try {
-            content.add(new ThongKeHangTon(), "thongke");
+            content.add(new ThongKeHangTon(tk), "thongke");
         } catch (Exception e) {
             content.add(createThongKePanel(), "thongke"); // Dự phòng
         }

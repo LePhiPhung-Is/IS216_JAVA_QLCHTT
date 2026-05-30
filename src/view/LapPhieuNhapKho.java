@@ -6,7 +6,7 @@ import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.sql.*;
-
+import java.text.DecimalFormat;
 /**
  * Chức năng: Lập phiếu nhập kho - BEAUTY SHOP
  * Sinh viên thực hiện: ĐOÀN XUÂN CHIẾN - MSSV: 24520217
@@ -33,8 +33,15 @@ private DefaultTableModel modelDetails, modelPhieuNhap;
         loadNCCData();
         loadProductData();
         loadPhieuNhapGanDay();
+        
     }
+private String formatMoney(double value) {
+    return new DecimalFormat("#,###").format(value);
+}
 
+private double parseMoney(String text) {
+    return Double.parseDouble(text.replace(",", "").replace(" VNĐ", "").trim());
+}
     private void initComponents() {
         // --- Header ---
         JLabel title = new JLabel("LẬP PHIẾU NHẬP KHO");
@@ -231,12 +238,12 @@ add(pnlCenter, BorderLayout.CENTER);
     }
 
     private void updateTotal() {
-        double total = 0;
-        for (int i = 0; i < modelDetails.getRowCount(); i++) {
-            total += Double.parseDouble(modelDetails.getValueAt(i, 4).toString());
-        }
-        txtTongTienPhieu.setText(String.format("%.0f", total));
+    double total = 0;
+    for (int i = 0; i < modelDetails.getRowCount(); i++) {
+        total += parseMoney(modelDetails.getValueAt(i, 4).toString());
     }
+    txtTongTienPhieu.setText(formatMoney(total));
+}
 
     private void saveToDatabase() {
         // 1. Kiểm tra danh sách chờ nhập kho trên giao diện
@@ -252,7 +259,7 @@ add(pnlCenter, BorderLayout.CENTER);
         String maNV = "NV01"; 
         
         String ghiChu = "Nhập kho sản phẩm từ giao diện ứng dụng";
-        double total = Double.parseDouble(txtTongTienPhieu.getText());
+        double total = parseMoney(txtTongTienPhieu.getText());
 
         // 3. Khởi tạo đối tượng DAO
         src.dao.PhieuNhapDAO phieuNhapDAO = new src.dao.PhieuNhapDAO();
@@ -292,7 +299,7 @@ add(pnlCenter, BorderLayout.CENTER);
                     rs.getString("MaNV"),
                     rs.getString("MaNCC"),
                     rs.getTimestamp("NgayNhap"),
-                    rs.getDouble("TongTien"),
+                    formatMoney(rs.getDouble("TongTien")),
                     rs.getString("GhiChu")
             });
         }
